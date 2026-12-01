@@ -2,6 +2,7 @@ import type { PayLaterItem, SectionVisibility, Subscription } from "../../types"
 import { Donut, type DonutPart } from "../Donut";
 import { daysInMonth, firstWeekdayOfMonth, monthLabel } from "../../lib/format";
 import { subPriceThb } from "../../lib/derived";
+import { ScrollPage } from "../ScrollPage";
 
 interface Props {
   subscriptions: Subscription[];
@@ -26,10 +27,7 @@ export function ChartsPage({ subscriptions, paylater, show, fxRate }: Props) {
   const weekdays = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 
   return (
-    <section className="pg" aria-label="สัดส่วน">
-      <div className="sec-h">
-        <span>สัดส่วนรายจ่ายเดือนนี้</span>
-      </div>
+    <ScrollPage label="สัดส่วน">
       {parts.length === 0 ? <div className="empty">ยังไม่มีข้อมูล</div> : <Donut parts={parts} />}
 
       {show.calendar && (
@@ -62,6 +60,6 @@ export function ChartsPage({ subscriptions, paylater, show, fxRate }: Props) {
           </div>
         </>
       )}
-    </section>
+    </ScrollPage>
   );
 }

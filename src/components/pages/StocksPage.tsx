@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { StockTicker } from "../../types";
 import type { StockQuote } from "../../lib/stocks";
 import { Sparkline } from "../Sparkline";
+import { IconClose } from "../Icons";
+import { ScrollPage } from "../ScrollPage";
 
 interface Props {
   stocks: StockTicker[];
@@ -14,11 +16,7 @@ export function StocksPage({ stocks, quotes, onAdd, onRemove }: Props) {
   const [value, setValue] = useState("");
 
   return (
-    <section className="pg" aria-label="หุ้น">
-      <div className="sec-h">
-        <span>หุ้นที่ติดตาม</span>
-        <span>ราคาปิดล่าสุด</span>
-      </div>
+    <ScrollPage label="หุ้น">
       <div>
         {stocks.length === 0 ? (
           <div className="empty">ยังไม่มีหุ้นที่ติดตาม</div>
@@ -42,7 +40,7 @@ export function StocksPage({ stocks, quotes, onAdd, onRemove }: Props) {
                   )}
                 </div>
                 <button className="del" onClick={() => onRemove(s.symbol)} aria-label={`ลบ ${s.symbol}`}>
-                  ✕
+                  <IconClose size={14} />
                 </button>
               </div>
             );
@@ -72,6 +70,6 @@ export function StocksPage({ stocks, quotes, onAdd, onRemove }: Props) {
           เพิ่ม
         </button>
       </div>
-    </section>
+    </ScrollPage>
   );
 }

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import type { PayLaterItem, SectionVisibility, Subscription } from "../../types";
-import { thb, daysUntilBillDay, nextBillAmong } from "../../lib/format";
+import { thb, daysUntilBillDay } from "../../lib/format";
 import { isTrialActive, paylaterTotalThb, subPriceThb, subTotalThb, trialLabel } from "../../lib/derived";
 import { IconAvatar } from "../IconAvatar";
+import { IconChevronDown, IconChevronRight, IconPlus } from "../Icons";
+import { ScrollPage } from "../ScrollPage";
 
 interface Props {
   subscriptions: Subscription[];
@@ -10,93 +12,81 @@ interface Props {
   show: SectionVisibility;
   budgetThb: number;
   fxRate: number;
+  onOpenSettings: () => void;
 }
 
-export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate }: Props) {
+export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onOpenSettings }: Props) {
   const [plOpen, setPlOpen] = useState(true);
   const subTotal = subTotalThb(subscriptions, fxRate);
   const plTotal = paylaterTotalThb(paylater);
   const total = show.paylater ? subTotal + plTotal : subTotal;
   const pct = Math.min(100, budgetThb > 0 ? (total / budgetThb) * 100 : 0);
+  const over = budgetThb > 0 && total > budgetThb;
 
-  const allBills = [
-    ...subscriptions.map((s) => ({ name: s.name, billDay: s.billDay })),
-    ...(show.paylater ? paylater.map((p) => ({ name: p.name, billDay: p.billDay })) : []),
-  ];
-  const next = nextBillAmong(allBills);
+  const sorted = subscriptions
+    .map((s) => ({ s, left: daysUntilBillDay(s.billDay) }))
+    .sort((a, b) => a.left - b.left);
 
   return (
-    <section className="pg" aria-label="รายการ">
+    <ScrollPage label="รายการ">
       <div className="sum">
-        <div>
-          <small>ต้องจ่ายเดือนนี้</small>
-          <div className="big">฿{thb(total)}</div>
-        </div>
-        {next && (
-          <div style={{ textAlign: "right" }}>
-            <small>ถัดไป</small>
-            <b className="soon">
-              {next.item.name} · {next.daysLeft <= 0 ? "วันนี้" : `อีก ${next.daysLeft} วัน`}
-            </b>
-          </div>
-        )}
+        <small>ต้องจ่ายเดือนนี้</small>
+        <div className="big">฿{thb(total)}</div>
       </div>
 
       {show.budget && (
         <div className="bud">
           <div className="bar">
-            <i style={{ width: `${pct}%` }} />
+            <i style={{ width: `${pct}%`, background: over ? "var(--red)" : undefined }} />
           </div>
-          <div className="row">
-            <span>งบ ฿{thb(budgetThb)}</span>
-            <span>เหลือ ฿{thb(Math.max(0, budgetThb - total))}</span>
+          <div className={`row${over ? " dn" : ""}`}>
+            {over
+              ? `เกินงบ ฿${thb(total - budgetThb)} (งบ ฿${thb(budgetThb)})`
+              : `เหลือ ฿${thb(budgetThb - total)} จาก ฿${thb(budgetThb)}`}
           </div>
         </div>
       )}
 
-      <div>
-        <div className="sec-h" style={{ marginBottom: 2 }}>
-          <span>Subscription · {subscriptions.length} รายการ</span>
-          <span>฿{thb(subTotal)}</span>
+      {sorted.length === 0 ? (
+        <div className="empty">
+          <div>ยังไม่มีรายการ</div>
+          <button className="empty-btn" onClick={onOpenSettings}>
+            <IconPlus size={14} /> เพิ่มรายการ
+          </button>
         </div>
-        {subscriptions.length === 0 ? (
-          <div className="empty">ยังไม่มีรายการ เพิ่มได้ที่ตั้งค่า</div>
-        ) : (
-          <div className="list">
-            {subscriptions.map((s) => {
-              const left = daysUntilBillDay(s.billDay);
-              const trial = isTrialActive(s.trialEndDate);
-              return (
-                <div className="it" key={s.id}>
-                  <IconAvatar domain={s.iconDomain} color={s.color} letter={s.letter} />
-                  <div className="n">
-                    <b>
-                      {s.name}
-                      {trial && <span className="tag">ทดลองฟรี</span>}
-                    </b>
-                    <span>
-                      {trial && s.trialEndDate
-                        ? trialLabel(s.trialEndDate)
-                        : `ตัดบิลวันที่ ${s.billDay} · อีก ${left} วัน`}
-                    </span>
-                  </div>
-                  <div className="p">
-                    ฿{thb(subPriceThb(s, fxRate))}
-                    {s.currency === "USD" && <span>${s.amount}</span>}
-                  </div>
+      ) : (
+        <div className="list">
+          {sorted.map(({ s, left }, i) => {
+            const trial = isTrialActive(s.trialEndDate);
+            const whenText = left <= 0 ? "วันนี้" : `อีก ${left} วัน`;
+            return (
+              <div className="it" key={s.id}>
+                <IconAvatar domain={s.iconDomain} color={s.color} letter={s.letter} />
+                <div className="n">
+                  <b>
+                    {s.name}
+                    {trial && <span className="tag">ทดลองฟรี</span>}
+                  </b>
+                  <span className={i === 0 ? "soon" : undefined}>
+                    {trial && s.trialEndDate ? trialLabel(s.trialEndDate) : `ตัดบิลวันที่ ${s.billDay} · ${whenText}`}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                <div className="p">
+                  ฿{thb(subPriceThb(s, fxRate))}
+                  {s.currency === "USD" && <span>${s.amount}</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {show.paylater && (
         <div className="plbox">
           <button className="sec-h" onClick={() => setPlOpen((o) => !o)} aria-expanded={plOpen}>
             <span>ผ่อน Shopee PayLater</span>
-            <span>
-              ฿{thb(plTotal)}/เดือน {plOpen ? "▾" : "▸"}
+            <span className="plsum">
+              ฿{thb(plTotal)}/เดือน {plOpen ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
             </span>
           </button>
           {plOpen &&
@@ -123,6 +113,6 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate }: P
             ))}
         </div>
       )}
-    </section>
+    </ScrollPage>
   );
 }

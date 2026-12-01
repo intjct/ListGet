@@ -6,6 +6,7 @@ import { ChartsPage } from "./pages/ChartsPage";
 import { StocksPage } from "./pages/StocksPage";
 import { SettingsPanel } from "./SettingsPanel";
 import { isTauri } from "../data/persist";
+import { IconMinus, IconSettings } from "./Icons";
 
 interface Props {
   data: AppData;
@@ -73,6 +74,7 @@ export function Widget({
             show={data.settings.show}
             budgetThb={data.settings.budgetThb}
             fxRate={fxRate}
+            onOpenSettings={onOpenSettings}
           />
         ),
       },
@@ -97,7 +99,7 @@ export function Widget({
       });
     }
     return list;
-  }, [data, fxRate, quotes, onAddStock, onRemoveStock]);
+  }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings]);
 
   const activePage = Math.min(page, pages.length - 1);
   const [w, h, r] = SHAPE_DIMS[data.settings.shape];
@@ -138,24 +140,27 @@ export function Widget({
       }
     >
       <div className="wh" data-tauri-drag-region>
-        <b>ListGet</b>
-        <div className="dots" role="tablist">
-          {pages.map((p, i) => (
-            <button
-              key={p.label}
-              data-i={i}
-              aria-label={p.label}
-              aria-current={i === activePage}
-              onClick={() => scrollToPage(i)}
-            />
-          ))}
+        <div className="wl">
+          <span className="pgname">{pages[activePage].label}</span>
+          <div className="dots" role="tablist">
+            {pages.map((p, i) => (
+              <button
+                key={p.label}
+                data-i={i}
+                title={p.label}
+                aria-label={p.label}
+                aria-current={i === activePage}
+                onClick={() => scrollToPage(i)}
+              />
+            ))}
+          </div>
         </div>
         <div className="whbtns">
           <button className="ico" title="ตั้งค่า" aria-label="ตั้งค่า" onClick={onOpenSettings}>
-            ⚙
+            <IconSettings />
           </button>
           <button className="ico" title="ซ่อนไปที่ถาดระบบ" aria-label="ซ่อน" onClick={hideWindow}>
-            ─
+            <IconMinus />
           </button>
         </div>
       </div>

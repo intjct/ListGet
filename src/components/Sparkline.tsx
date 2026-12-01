@@ -17,7 +17,7 @@ export function Sparkline({ values, up }: Props) {
     return [x, y] as [number, number];
   });
   const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
-  const color = up ? "#1f9d63" : "#d6383d";
+  const color = up ? "var(--green)" : "var(--red)";
   const [ex, ey] = pts[pts.length - 1];
 
   return (
