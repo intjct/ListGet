@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppData, PayLaterItem, Settings, StockTicker, Subscription } from "../types";
-import { loadData, saveData } from "../data/persist";
+import { loadData, saveData, subscribeData } from "../data/persist";
 import { getUsdToThbRate } from "../lib/fx";
 import { fetchStockQuotes, type StockQuote } from "../lib/stocks";
 import { collectDueReminders, ensureNotificationPermission, notifyDueBills } from "../lib/notify";
@@ -13,11 +13,12 @@ const FX_REFRESH_MS = 6 * 60 * 60 * 1000;
 const STOCK_REFRESH_MS = 15 * 60 * 1000;
 const REMINDER_CHECK_MS = 60 * 60 * 1000;
 
-export function useAppState() {
+export function useAppState({ primary }: { primary: boolean }) {
   const [data, setData] = useState<AppData | null>(null);
   const [fxRate, setFxRate] = useState(36);
   const [quotes, setQuotes] = useState<Record<string, StockQuote>>({});
   const loadedRef = useRef(false);
+  const skipSaveRef = useRef(false);
 
   useEffect(() => {
     loadData().then((d) => {
@@ -27,11 +28,32 @@ export function useAppState() {
   }, []);
 
   useEffect(() => {
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    subscribeData((incoming) => {
+      skipSaveRef.current = true;
+      setData(incoming);
+    }).then((u) => {
+      if (cancelled) u();
+      else unsub = u;
+    });
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!loadedRef.current || !data) return;
+    if (skipSaveRef.current) {
+      skipSaveRef.current = false;
+      return;
+    }
     saveData(data);
   }, [data]);
 
   useEffect(() => {
+    if (!primary) return;
     let cancelled = false;
     const run = () => getUsdToThbRate().then((r) => !cancelled && setFxRate(r));
     run();
@@ -44,6 +66,7 @@ export function useAppState() {
 
   const stockSymbols = data?.stocks.map((s) => s.symbol).join(",") ?? "";
   useEffect(() => {
+    if (!primary) return;
     if (!stockSymbols) {
       setQuotes({});
       return;
@@ -59,10 +82,10 @@ export function useAppState() {
       cancelled = true;
       clearInterval(t);
     };
-  }, [stockSymbols]);
+  }, [primary, stockSymbols]);
 
   useEffect(() => {
-    if (!data) return;
+    if (!primary || !data) return;
     let cancelled = false;
     const check = async () => {
       const granted = await ensureNotificationPermission();

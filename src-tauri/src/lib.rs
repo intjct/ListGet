@@ -1,7 +1,7 @@
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager,
+    AppHandle, Manager, WebviewUrl, WebviewWindowBuilder,
 };
 
 fn toggle_main(app: &AppHandle) {
@@ -13,6 +13,27 @@ fn toggle_main(app: &AppHandle) {
             let _ = window.set_focus();
         }
     }
+}
+
+fn open_settings_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("settings") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let _ = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("index.html?view=settings".into()))
+        .title("ตั้งค่า ListGet")
+        .inner_size(460.0, 660.0)
+        .min_inner_size(400.0, 520.0)
+        .resizable(true)
+        .center()
+        .build();
+}
+
+#[tauri::command]
+async fn open_settings(app: AppHandle) {
+    open_settings_window(&app);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -38,9 +59,7 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle" => toggle_main(app),
-                    "settings" => {
-                        let _ = app.emit("open-settings", ());
-                    }
+                    "settings" => open_settings_window(app),
                     "quit" => {
                         app.exit(0);
                     }
@@ -68,7 +87,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(tauri::generate_handler![open_settings])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

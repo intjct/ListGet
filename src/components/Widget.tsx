@@ -1,10 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import type { AppData, PayLaterItem, Subscription } from "../types";
+import type { AppData } from "../types";
 import type { StockQuote } from "../lib/stocks";
 import { ListPage } from "./pages/ListPage";
 import { ChartsPage } from "./pages/ChartsPage";
 import { StocksPage } from "./pages/StocksPage";
-import { SettingsPanel } from "./SettingsPanel";
 import { isTauri } from "../data/persist";
 import { IconMinus, IconSettings } from "./Icons";
 
@@ -12,20 +11,9 @@ interface Props {
   data: AppData;
   fxRate: number;
   quotes: Record<string, StockQuote>;
-  settingsOpen: boolean;
   onOpenSettings: () => void;
-  onCloseSettings: () => void;
   onAddStock: (symbol: string) => void;
   onRemoveStock: (symbol: string) => void;
-  updateSettings: (patch: Partial<AppData["settings"]>) => void;
-  addSubscription: (s: Omit<Subscription, "id">) => void;
-  updateSubscription: (id: string, patch: Partial<Subscription>) => void;
-  removeSubscription: (id: string) => void;
-  addPaylater: (p: Omit<PayLaterItem, "id">) => void;
-  updatePaylater: (id: string, patch: Partial<PayLaterItem>) => void;
-  removePaylater: (id: string) => void;
-  onExport: () => void;
-  onImport: () => void;
 }
 
 const SHAPE_DIMS: Record<string, [string, string, string]> = {
@@ -41,27 +29,10 @@ async function hideWindow() {
   await getCurrentWindow().hide();
 }
 
-export function Widget({
-  data,
-  fxRate,
-  quotes,
-  settingsOpen,
-  onOpenSettings,
-  onCloseSettings,
-  onAddStock,
-  onRemoveStock,
-  updateSettings,
-  addSubscription,
-  updateSubscription,
-  removeSubscription,
-  addPaylater,
-  updatePaylater,
-  removePaylater,
-  onExport,
-  onImport,
-}: Props) {
+export function Widget({ data, fxRate, quotes, onOpenSettings, onAddStock, onRemoveStock }: Props) {
   const [page, setPage] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
+  const scrollTimeout = useRef<number | undefined>(undefined);
 
   const pages = useMemo(() => {
     const list: { label: string; node: React.ReactNode }[] = [
@@ -111,12 +82,11 @@ export function Widget({
     setPage(i);
   }
 
-  let scrollTimeout: number | undefined;
   function onScroll() {
     const el = trackRef.current;
     if (!el) return;
-    window.clearTimeout(scrollTimeout);
-    scrollTimeout = window.setTimeout(() => {
+    window.clearTimeout(scrollTimeout.current);
+    scrollTimeout.current = window.setTimeout(() => {
       const i = Math.round(el.scrollLeft / el.clientWidth);
       if (i !== page) setPage(i);
     }, 60);
@@ -171,21 +141,6 @@ export function Widget({
           </div>
         ))}
       </div>
-      {settingsOpen && (
-        <SettingsPanel
-          data={data}
-          onClose={onCloseSettings}
-          updateSettings={updateSettings}
-          addSubscription={addSubscription}
-          updateSubscription={updateSubscription}
-          removeSubscription={removeSubscription}
-          addPaylater={addPaylater}
-          updatePaylater={updatePaylater}
-          removePaylater={removePaylater}
-          onExport={onExport}
-          onImport={onImport}
-        />
-      )}
     </div>
   );
 }

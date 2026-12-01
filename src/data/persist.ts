@@ -38,12 +38,36 @@ export async function loadData(): Promise<AppData> {
   return seed;
 }
 
+const WINDOW_ID = Math.random().toString(36).slice(2);
+const SYNC_EVENT = "listget:data";
+
+export async function subscribeData(cb: (d: AppData) => void): Promise<() => void> {
+  if (isTauri) {
+    const { listen } = await import("@tauri-apps/api/event");
+    return listen<{ from: string; data: AppData }>(SYNC_EVENT, (e) => {
+      if (e.payload.from !== WINDOW_ID) cb(migrate(e.payload.data));
+    });
+  }
+  const handler = (e: StorageEvent) => {
+    if (e.key !== LOCAL_KEY || !e.newValue) return;
+    try {
+      cb(migrate(JSON.parse(e.newValue)));
+    } catch (err) {
+      console.error("subscribeData parse failed", err);
+    }
+  };
+  window.addEventListener("storage", handler);
+  return () => window.removeEventListener("storage", handler);
+}
+
 export async function saveData(data: AppData): Promise<void> {
   if (isTauri) {
     try {
       const store = await getStore();
       await store.set(DATA_KEY, data);
       await store.save();
+      const { emit } = await import("@tauri-apps/api/event");
+      await emit(SYNC_EVENT, { from: WINDOW_ID, data });
       return;
     } catch (err) {
       console.error("saveData (tauri store) failed", err);

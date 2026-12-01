@@ -3,10 +3,10 @@ import type { AppData, Currency, PayLaterItem, Shape, Subscription } from "../ty
 import { ACCENTS } from "../types";
 import { isTauri } from "../data/persist";
 import { guessDomain, faviconUrl } from "../lib/icons";
+import { IconEdit, IconClose } from "./Icons";
 
 interface Props {
   data: AppData;
-  onClose: () => void;
   updateSettings: (patch: Partial<AppData["settings"]>) => void;
   addSubscription: (s: Omit<Subscription, "id">) => void;
   updateSubscription: (id: string, patch: Partial<Subscription>) => void;
@@ -35,19 +35,17 @@ function colorFor(name: string): string {
 }
 
 export function SettingsPanel(props: Props) {
-  const { data, onClose, updateSettings } = props;
+  const { data, updateSettings } = props;
   const [tab, setTab] = useState<Tab>("look");
   const s = data.settings;
 
   return (
-    <div className="settings-overlay">
+    <div
+      className="settings-root"
+      data-wt={s.theme === "system" ? undefined : s.theme}
+      style={{ "--acc": s.accent } as React.CSSProperties}
+    >
       <div className="settings-panel">
-        <div className="settings-head">
-          <b>ตั้งค่า ListGet</b>
-          <button className="ico" onClick={onClose} aria-label="ปิด">
-            ✕
-          </button>
-        </div>
         <div className="settings-tabs">
           <button aria-pressed={tab === "look"} onClick={() => setTab("look")}>
             ปรับแต่งหน้าตา
@@ -215,19 +213,15 @@ function GeneralTab({ data, updateSettings }: Props) {
       </div>
       {isTauri && (
         <label className="stg">
-          ปักหมุดอยู่บนสุดเสมอ
+          อยู่บนสุดเสมอ
           <input
             type="checkbox"
             checked={s.alwaysOnTop}
-            onChange={async (e) => {
-              updateSettings({ alwaysOnTop: e.target.checked });
-              const { getCurrentWindow } = await import("@tauri-apps/api/window");
-              await getCurrentWindow().setAlwaysOnTop(e.target.checked);
-            }}
+            onChange={(e) => updateSettings({ alwaysOnTop: e.target.checked })}
           />
         </label>
       )}
-      <p className="snote">ปิดวิดเจ็ตด้วยปุ่ม ─ ที่หัวข้อ แล้วเปิดกลับได้จากไอคอนในถาดระบบ (system tray)</p>
+      <p className="snote">ซ่อนวิดเจ็ตด้วยปุ่มลบที่หัวมุมขวาบน แล้วเปิดกลับได้จากไอคอนในถาดระบบ (มุมขวาล่างของหน้าจอ) คลิกซ้ายสลับแสดง/ซ่อน คลิกขวาเปิดเมนู</p>
     </>
   );
 }
@@ -248,10 +242,10 @@ function SubsTab({ data, addSubscription, updateSubscription, removeSubscription
             </span>
           </div>
           <button onClick={() => setEditing(s.id)} aria-label="แก้ไข">
-            ✎
+            <IconEdit />
           </button>
           <button onClick={() => removeSubscription(s.id)} aria-label="ลบ">
-            ✕
+            <IconClose />
           </button>
         </div>
       ))}
@@ -391,10 +385,10 @@ function PaylaterTab({ data, addPaylater, updatePaylater, removePaylater }: Prop
             </span>
           </div>
           <button onClick={() => setEditing(p.id)} aria-label="แก้ไข">
-            ✎
+            <IconEdit />
           </button>
           <button onClick={() => removePaylater(p.id)} aria-label="ลบ">
-            ✕
+            <IconClose />
           </button>
         </div>
       ))}
