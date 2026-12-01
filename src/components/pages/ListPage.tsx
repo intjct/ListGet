@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { PayLaterItem, SectionVisibility, Subscription } from "../../types";
 import { thb, daysUntilBillDay, nextBillAmong } from "../../lib/format";
 import { isTrialActive, paylaterTotalThb, subPriceThb, subTotalThb, trialLabel } from "../../lib/derived";
+import { IconAvatar } from "../IconAvatar";
 
 interface Props {
   subscriptions: Subscription[];
@@ -67,9 +68,7 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate }: P
               const trial = isTrialActive(s.trialEndDate);
               return (
                 <div className="it" key={s.id}>
-                  <div className="ic" style={{ background: s.color }}>
-                    {s.letter}
-                  </div>
+                  <IconAvatar domain={s.iconDomain} color={s.color} letter={s.letter} />
                   <div className="n">
                     <b>
                       {s.name}

@@ -12,6 +12,7 @@ export interface Subscription {
   amount: number;
   billDay: number;
   trialEndDate?: string | null;
+  iconDomain?: string | null;
 }
 
 export interface PayLaterItem {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AppData, Currency, PayLaterItem, Shape, Subscription } from "../types";
 import { ACCENTS } from "../types";
 import { isTauri } from "../data/persist";
+import { guessDomain, faviconUrl } from "../lib/icons";
 
 interface Props {
   data: AppData;
@@ -261,7 +262,12 @@ function SubsTab({ data, addSubscription, updateSubscription, removeSubscription
           onCancel={() => setEditing(null)}
           onSubmit={(values) => {
             if (editItem) updateSubscription(editItem.id, values);
-            else addSubscription({ ...values, color: colorFor(values.name), letter: values.name.charAt(0).toUpperCase() || "?" });
+            else
+              addSubscription({
+                ...values,
+                color: colorFor(values.name),
+                letter: values.name.charAt(0).toUpperCase() || "?",
+              });
             setEditing(null);
           }}
         />
@@ -288,12 +294,21 @@ function SubForm({
   const [amount, setAmount] = useState(initial?.amount ?? 0);
   const [billDay, setBillDay] = useState(initial?.billDay ?? 1);
   const [trialEndDate, setTrialEndDate] = useState(initial?.trialEndDate ?? "");
+  const [iconDomain, setIconDomain] = useState(initial?.iconDomain ?? guessDomain(initial?.name ?? ""));
+  const [domainTouched, setDomainTouched] = useState(Boolean(initial));
 
   return (
     <div className="sform">
       <label className="wide">
         ชื่อ
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น Netflix" />
+        <input
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (!domainTouched) setIconDomain(guessDomain(e.target.value));
+          }}
+          placeholder="เช่น Netflix"
+        />
       </label>
       <label>
         สกุลเงิน
@@ -314,6 +329,27 @@ function SubForm({
         วันหมดทดลองฟรี (ถ้ามี)
         <input type="date" value={trialEndDate ?? ""} onChange={(e) => setTrialEndDate(e.target.value)} />
       </label>
+      <label className="wide">
+        เว็บไซต์ (สำหรับดึงไอคอน เช่น netflix.com) — เว้นว่างถ้าไม่มี
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {iconDomain && (
+            <img
+              src={faviconUrl(iconDomain, 32)}
+              alt=""
+              style={{ width: 20, height: 20, borderRadius: 4, flex: "none" }}
+            />
+          )}
+          <input
+            style={{ flex: 1 }}
+            value={iconDomain}
+            onChange={(e) => {
+              setDomainTouched(true);
+              setIconDomain(e.target.value);
+            }}
+            placeholder="netflix.com"
+          />
+        </div>
+      </label>
       <div className="actions">
         <button className="sbtn ghost" onClick={onCancel}>
           ยกเลิก
@@ -322,7 +358,14 @@ function SubForm({
           className="sbtn"
           onClick={() =>
             name.trim() &&
-            onSubmit({ name: name.trim(), currency, amount, billDay, trialEndDate: trialEndDate || null })
+            onSubmit({
+              name: name.trim(),
+              currency,
+              amount,
+              billDay,
+              trialEndDate: trialEndDate || null,
+              iconDomain: iconDomain.trim() || null,
+            })
           }
         >
           บันทึก
