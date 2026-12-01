@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PayLaterItem, SectionVisibility, Subscription } from "../../types";
-import { thb, daysUntilBillDay } from "../../lib/format";
+import { thb, daysUntilBillDay, billDateLabel } from "../../lib/format";
 import { isTrialActive, paylaterTotalThb, subPriceThb, subTotalThb, trialLabel } from "../../lib/derived";
 import { IconAvatar } from "../IconAvatar";
 import { IconChevronDown, IconChevronRight, IconPlus } from "../Icons";
@@ -58,7 +58,8 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
         <div className="list">
           {sorted.map(({ s, left }, i) => {
             const trial = isTrialActive(s.trialEndDate);
-            const whenText = left <= 0 ? "วันนี้" : `อีก ${left} วัน`;
+            const date = billDateLabel(s.billDay);
+            const billText = left <= 0 ? `${date} · วันนี้` : left <= 7 ? `${date} · อีก ${left} วัน` : date;
             return (
               <div className="it" key={s.id}>
                 <IconAvatar domain={s.iconDomain} color={s.color} letter={s.letter} />
@@ -68,7 +69,7 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
                     {trial && <span className="tag">ทดลองฟรี</span>}
                   </b>
                   <span className={i === 0 ? "soon" : undefined}>
-                    {trial && s.trialEndDate ? trialLabel(s.trialEndDate) : `ตัดบิลวันที่ ${s.billDay} · ${whenText}`}
+                    {trial && s.trialEndDate ? trialLabel(s.trialEndDate) : billText}
                   </span>
                 </div>
                 <div className="p">

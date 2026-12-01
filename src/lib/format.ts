@@ -11,6 +11,12 @@ export function daysUntilBillDay(billDay: number, today = new Date()): number {
   return Math.round(diff / 86400000);
 }
 
+export function billDateLabel(billDay: number, today = new Date()): string {
+  const d = new Date(today.getFullYear(), today.getMonth(), billDay);
+  if (d < stripTime(today)) d.setMonth(d.getMonth() + 1);
+  return `${d.getDate()} ${THAI_MONTH_SHORT[d.getMonth()]}`;
+}
+
 function stripTime(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
