@@ -5,23 +5,17 @@ import { ListPage } from "./pages/ListPage";
 import { ChartsPage } from "./pages/ChartsPage";
 import { StocksPage } from "./pages/StocksPage";
 import { isTauri } from "../data/persist";
-import { IconMinus, IconSettings } from "./Icons";
+import { IconMinus, IconPin, IconSettings } from "./Icons";
 
 interface Props {
   data: AppData;
   fxRate: number;
   quotes: Record<string, StockQuote>;
   onOpenSettings: () => void;
+  onToggleLock: () => void;
   onAddStock: (symbol: string) => void;
   onRemoveStock: (symbol: string) => void;
 }
-
-const SHAPE_DIMS: Record<string, [string, string, string]> = {
-  round: ["360px", "540px", "22px"],
-  square: ["420px", "420px", "0px"],
-  wide: ["520px", "340px", "16px"],
-  sharp: ["360px", "540px", "0px"],
-};
 
 async function hideWindow() {
   if (!isTauri) return;
@@ -29,7 +23,12 @@ async function hideWindow() {
   await getCurrentWindow().hide();
 }
 
-export function Widget({ data, fxRate, quotes, onOpenSettings, onAddStock, onRemoveStock }: Props) {
+async function startResize() {
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  await getCurrentWindow().startResizeDragging("SouthEast");
+}
+
+export function Widget({ data, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock }: Props) {
   const [page, setPage] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollTimeout = useRef<number | undefined>(undefined);
@@ -73,7 +72,8 @@ export function Widget({ data, fxRate, quotes, onOpenSettings, onAddStock, onRem
   }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings]);
 
   const activePage = Math.min(page, pages.length - 1);
-  const [w, h, r] = SHAPE_DIMS[data.settings.shape];
+  const locked = data.settings.locked;
+  const drag = locked ? {} : { "data-tauri-drag-region": true };
 
   function scrollToPage(i: number) {
     const el = trackRef.current;
@@ -100,18 +100,17 @@ export function Widget({ data, fxRate, quotes, onOpenSettings, onAddStock, onRem
       data-border={data.settings.border ? "on" : "off"}
       style={
         {
-          "--w": w,
-          "--h": h,
-          "--r": r,
+          "--r": data.settings.corners === "sharp" ? "0px" : "18px",
           "--op": data.settings.opacity / 100,
           "--acc": data.settings.accent,
-          "--z": data.settings.zoom / 100,
         } as React.CSSProperties
       }
     >
-      <div className="wh" data-tauri-drag-region>
-        <div className="wl">
-          <span className="pgname">{pages[activePage].label}</span>
+      <div className="wh" {...drag}>
+        <div className="wl" {...drag}>
+          <span className="pgname" {...drag}>
+            {pages[activePage].label}
+          </span>
           <div className="dots" role="tablist">
             {pages.map((p, i) => (
               <button
@@ -129,6 +128,15 @@ export function Widget({ data, fxRate, quotes, onOpenSettings, onAddStock, onRem
           <button className="ico" title="ตั้งค่า" aria-label="ตั้งค่า" onClick={onOpenSettings}>
             <IconSettings />
           </button>
+          <button
+            className="ico"
+            title={locked ? "ยกเลิกปักหมุด" : "ปักหมุดตำแหน่ง"}
+            aria-label="ปักหมุดตำแหน่ง"
+            aria-pressed={locked}
+            onClick={onToggleLock}
+          >
+            <IconPin />
+          </button>
           <button className="ico" title="ซ่อนไปที่ถาดระบบ" aria-label="ซ่อน" onClick={hideWindow}>
             <IconMinus />
           </button>
@@ -141,6 +149,9 @@ export function Widget({ data, fxRate, quotes, onOpenSettings, onAddStock, onRem
           </div>
         ))}
       </div>
+      {isTauri && !locked && (
+        <div className="grip" onMouseDown={startResize} title="ลากเพื่อปรับขนาด" aria-hidden="true" />
+      )}
     </div>
   );
 }

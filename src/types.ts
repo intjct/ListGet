@@ -1,4 +1,4 @@
-export type Shape = "round" | "square" | "wide" | "sharp";
+export type Corners = "round" | "sharp";
 export type Background = "glass" | "solid" | "gradient";
 export type ThemeMode = "light" | "dark" | "system";
 export type Currency = "THB" | "USD";
@@ -38,17 +38,17 @@ export interface SectionVisibility {
 }
 
 export interface Settings {
-  shape: Shape;
+  corners: Corners;
   border: boolean;
   background: Background;
   theme: ThemeMode;
   accent: string;
   opacity: number;
-  zoom: number;
   show: SectionVisibility;
   budgetThb: number;
   reminderDaysBefore: number;
   alwaysOnTop: boolean;
+  locked: boolean;
 }
 
 export interface AppData {
@@ -69,15 +69,15 @@ export const ACCENTS = [
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
-  shape: "round",
+  corners: "round",
   border: false,
   background: "glass",
   theme: "light",
   accent: ACCENTS[0],
   opacity: 92,
-  zoom: 100,
   show: { budget: true, paylater: true, calendar: true, pie: true, stocks: true },
   budgetThb: 3000,
   reminderDaysBefore: 3,
   alwaysOnTop: false,
+  locked: false,
 };

@@ -1,8 +1,12 @@
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager, WebviewUrl, WebviewWindowBuilder,
 };
+
+const WINDOW_STATE_FLAGS: StateFlags = StateFlags::SIZE.union(StateFlags::POSITION);
 
 fn toggle_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -45,6 +49,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(WINDOW_STATE_FLAGS)
+                .with_denylist(&["settings"])
+                .build(),
+        )
         .setup(|app| {
             let toggle_i = MenuItem::with_id(app, "toggle", "แสดง/ซ่อนวิดเจ็ต", true, None::<&str>)?;
             let settings_i = MenuItem::with_id(app, "settings", "ตั้งค่า…", true, None::<&str>)?;
@@ -61,6 +71,7 @@ pub fn run() {
                     "toggle" => toggle_main(app),
                     "settings" => open_settings_window(app),
                     "quit" => {
+                        let _ = app.save_window_state(WINDOW_STATE_FLAGS);
                         app.exit(0);
                     }
                     _ => {}

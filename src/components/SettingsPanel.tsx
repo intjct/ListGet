@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AppData, Currency, PayLaterItem, Shape, Subscription } from "../types";
+import type { AppData, Currency, PayLaterItem, Subscription } from "../types";
 import { ACCENTS } from "../types";
 import { isTauri } from "../data/persist";
 import { guessDomain, faviconUrl } from "../lib/icons";
@@ -19,13 +19,6 @@ interface Props {
 }
 
 type Tab = "look" | "general" | "subs" | "paylater" | "data";
-
-const SHAPES: { v: Shape; label: string }[] = [
-  { v: "round", label: "มุมมน" },
-  { v: "square", label: "จตุรัส" },
-  { v: "wide", label: "สี่เหลี่ยมผืนผ้า" },
-  { v: "sharp", label: "มุมเหลี่ยม" },
-];
 
 function colorFor(name: string): string {
   const palette = ["#e50914", "#1db954", "#ff3b30", "#10a37f", "#3b82f6", "#2a3f9d", "#5b5bd6", "#e8762b"];
@@ -67,13 +60,14 @@ export function SettingsPanel(props: Props) {
           {tab === "look" && (
             <>
               <div className="sgrp">
-                <div className="slbl">รูปทรง</div>
+                <div className="slbl">มุมวิดเจ็ต</div>
                 <div className="sseg">
-                  {SHAPES.map((o) => (
-                    <button key={o.v} aria-pressed={s.shape === o.v} onClick={() => updateSettings({ shape: o.v })}>
-                      {o.label}
-                    </button>
-                  ))}
+                  <button aria-pressed={s.corners === "round"} onClick={() => updateSettings({ corners: "round" })}>
+                    มน
+                  </button>
+                  <button aria-pressed={s.corners === "sharp"} onClick={() => updateSettings({ corners: "sharp" })}>
+                    เหลี่ยม
+                  </button>
                 </div>
               </div>
               <div className="sgrp">
@@ -135,19 +129,14 @@ export function SettingsPanel(props: Props) {
                   onChange={(e) => updateSettings({ opacity: Number(e.target.value) })}
                 />
               </div>
-              <div className="sgrp">
-                <div className="slbl">
-                  <span>ขนาด</span>
-                  <span>{s.zoom}%</span>
-                </div>
+              <label className="stg">
+                ปักหมุดตำแหน่ง (ล็อกไม่ให้ลากหรือย่อขยาย)
                 <input
-                  type="range"
-                  min={70}
-                  max={130}
-                  value={s.zoom}
-                  onChange={(e) => updateSettings({ zoom: Number(e.target.value) })}
+                  type="checkbox"
+                  checked={s.locked}
+                  onChange={(e) => updateSettings({ locked: e.target.checked })}
                 />
-              </div>
+              </label>
               <div className="sgrp">
                 <div className="slbl">เปิด/ปิดส่วนต่างๆ</div>
                 {(

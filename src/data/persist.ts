@@ -83,11 +83,16 @@ export async function saveData(data: AppData): Promise<void> {
 
 function migrate(data: AppData): AppData {
   const seed = createSeedData();
+  const { shape, zoom: _zoom, ...saved } = (data.settings ?? {}) as Partial<AppData["settings"]> & {
+    shape?: string;
+    zoom?: number;
+  };
+  const corners = saved.corners ?? (shape === "sharp" || shape === "square" ? "sharp" : "round");
   return {
     subscriptions: data.subscriptions ?? seed.subscriptions,
     paylater: data.paylater ?? seed.paylater,
     stocks: data.stocks ?? seed.stocks,
-    settings: { ...seed.settings, ...data.settings, show: { ...seed.settings.show, ...data.settings?.show } },
+    settings: { ...seed.settings, ...saved, corners, show: { ...seed.settings.show, ...saved.show } },
     notifiedKeys: data.notifiedKeys ?? [],
   };
 }

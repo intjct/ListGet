@@ -27,9 +27,6 @@ body {
 .app-root {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: transparent;
 }
 
@@ -68,20 +65,17 @@ body {
 
 /* ---------- the widget ---------- */
 .widget {
-  --w: 360px;
-  --h: 540px;
-  --r: 22px;
+  --r: 18px;
   --op: 0.92;
-  width: var(--w);
-  height: var(--h);
+  width: 100%;
+  height: 100%;
   border-radius: var(--r);
+  container-type: size;
   font-size: 13px;
   background: color-mix(in srgb, var(--t-bg) calc(var(--op) * 100%), transparent);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  zoom: var(--z, 1);
   position: relative;
 }
 
@@ -154,13 +148,33 @@ body {
 .whbtns {
   display: flex;
   gap: 2px;
+}
+.whbtns .ico {
   opacity: 0;
   transition: opacity 0.15s;
 }
-.widget:hover .whbtns,
-.widget:focus-within .whbtns {
+.widget:hover .whbtns .ico,
+.widget:focus-within .whbtns .ico {
   opacity: 1;
 }
+.whbtns .ico[aria-pressed="true"] {
+  opacity: 0.8;
+}
+.grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.15s;
+  background: linear-gradient(135deg, transparent 55%, var(--t-mut) 55% 62%, transparent 62% 72%, var(--t-mut) 72% 79%, transparent 79%);
+}
+.widget:hover .grip {
+  opacity: 0.55;
+}
+
 :where(button, input, select, textarea):focus-visible {
   outline: 2px solid var(--acc, #5b5bd6);
   outline-offset: 2px;
@@ -792,4 +806,23 @@ textarea {
 .backup-row {
   display: flex;
   gap: var(--s2);
+}
+
+/* ---------- size-adaptive layout (must stay last) ---------- */
+@container (max-height: 400px) {
+  .bud,
+  .it .n span,
+  .pl .meta {
+    display: none;
+  }
+}
+@container (max-height: 260px) or (max-width: 280px) {
+  .list .it:nth-child(n + 2),
+  .plbox,
+  .bud {
+    display: none;
+  }
+  .big {
+    font-size: 22px;
+  }
 }
