@@ -6,11 +6,14 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { exportBackup, importBackup } from "./data/backup";
 import { isTauri } from "./data/persist";
 import { openSettingsWindow } from "./lib/windows";
+import { useResolvedTheme } from "./hooks/useResolvedTheme";
 
 function MainWindow() {
   const state = useAppState({ primary: true });
   const alwaysOnTop = state.data?.settings.alwaysOnTop;
   const locked = state.data?.settings.locked;
+  const background = state.data?.settings.background;
+  const theme = useResolvedTheme(state.data?.settings.theme ?? "system");
 
   useEffect(() => {
     if (!isTauri || alwaysOnTop === undefined) return;
@@ -22,6 +25,23 @@ function MainWindow() {
     import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().setResizable(!locked));
   }, [locked]);
 
+  useEffect(() => {
+    if (!isTauri || !background) return;
+    import("@tauri-apps/api/window")
+      .then(async ({ getCurrentWindow, Effect }) => {
+        const win = getCurrentWindow();
+        if (background === "blur") {
+          await win.setEffects({
+            effects: [Effect.Acrylic],
+            color: theme === "dark" ? [22, 25, 34, 40] : [255, 255, 255, 40],
+          });
+        } else {
+          await win.clearEffects();
+        }
+      })
+      .catch((err) => console.error("window effects failed", err));
+  }, [background, theme]);
+
   if (!state.data) {
     return <div className="app-root" />;
   }
@@ -30,6 +50,7 @@ function MainWindow() {
     <div className="app-root">
       <Widget
         data={state.data}
+        theme={theme}
         fxRate={state.fxRate}
         quotes={state.quotes}
         onOpenSettings={openSettingsWindow}

@@ -4,6 +4,7 @@ import { ACCENTS } from "../types";
 import { isTauri } from "../data/persist";
 import { guessDomain, faviconUrl } from "../lib/icons";
 import { IconEdit, IconClose } from "./Icons";
+import { useResolvedTheme } from "../hooks/useResolvedTheme";
 
 interface Props {
   data: AppData;
@@ -31,11 +32,12 @@ export function SettingsPanel(props: Props) {
   const { data, updateSettings } = props;
   const [tab, setTab] = useState<Tab>("look");
   const s = data.settings;
+  const theme = useResolvedTheme(s.theme);
 
   return (
     <div
       className="settings-root"
-      data-wt={s.theme === "system" ? undefined : s.theme}
+      data-wt={theme}
       style={{ "--acc": s.accent } as React.CSSProperties}
     >
       <div className="settings-panel">
@@ -62,13 +64,18 @@ export function SettingsPanel(props: Props) {
               <div className="sgrp">
                 <div className="slbl">มุมวิดเจ็ต</div>
                 <div className="sseg">
-                  <button aria-pressed={s.corners === "round"} onClick={() => updateSettings({ corners: "round" })}>
+                  <button
+                    aria-pressed={s.corners === "round" && s.background !== "blur"}
+                    disabled={s.background === "blur"}
+                    onClick={() => updateSettings({ corners: "round" })}
+                  >
                     มน
                   </button>
-                  <button aria-pressed={s.corners === "sharp"} onClick={() => updateSettings({ corners: "sharp" })}>
+                  <button aria-pressed={s.corners === "sharp" || s.background === "blur"} onClick={() => updateSettings({ corners: "sharp" })}>
                     เหลี่ยม
                   </button>
                 </div>
+                {s.background === "blur" && <p className="snote">พื้นหลังแบบเบลอใช้ได้กับมุมเหลี่ยมเท่านั้น</p>}
               </div>
               <div className="sgrp">
                 <div className="slbl">ขอบ</div>
@@ -84,9 +91,9 @@ export function SettingsPanel(props: Props) {
               <div className="sgrp">
                 <div className="slbl">พื้นหลัง</div>
                 <div className="sseg">
-                  {(["glass", "solid", "gradient"] as const).map((bg) => (
+                  {(["blur", "clear", "solid"] as const).map((bg) => (
                     <button key={bg} aria-pressed={s.background === bg} onClick={() => updateSettings({ background: bg })}>
-                      {bg === "glass" ? "กระจกฝ้า" : bg === "solid" ? "สีทึบ" : "ไล่สี"}
+                      {bg === "blur" ? "เบลอ" : bg === "clear" ? "โปร่งใส" : "ทึบ"}
                     </button>
                   ))}
                 </div>
@@ -99,6 +106,9 @@ export function SettingsPanel(props: Props) {
                   </button>
                   <button aria-pressed={s.theme === "dark"} onClick={() => updateSettings({ theme: "dark" })}>
                     มืด
+                  </button>
+                  <button aria-pressed={s.theme === "system"} onClick={() => updateSettings({ theme: "system" })}>
+                    ตามระบบ
                   </button>
                 </div>
               </div>
@@ -118,7 +128,7 @@ export function SettingsPanel(props: Props) {
               </div>
               <div className="sgrp">
                 <div className="slbl">
-                  <span>ความโปร่งใส</span>
+                  <span>ความทึบ</span>
                   <span>{s.opacity}%</span>
                 </div>
                 <input

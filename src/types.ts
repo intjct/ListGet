@@ -1,5 +1,5 @@
 export type Corners = "round" | "sharp";
-export type Background = "glass" | "solid" | "gradient";
+export type Background = "blur" | "clear" | "solid";
 export type ThemeMode = "light" | "dark" | "system";
 export type Currency = "THB" | "USD";
 
@@ -71,8 +71,8 @@ export const ACCENTS = [
 export const DEFAULT_SETTINGS: Settings = {
   corners: "round",
   border: false,
-  background: "glass",
-  theme: "light",
+  background: "blur",
+  theme: "system",
   accent: ACCENTS[0],
   opacity: 92,
   show: { budget: true, paylater: true, calendar: true, pie: true, stocks: true },

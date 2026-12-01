@@ -9,6 +9,7 @@ import { IconMinus, IconPin, IconSettings } from "./Icons";
 
 interface Props {
   data: AppData;
+  theme: "light" | "dark";
   fxRate: number;
   quotes: Record<string, StockQuote>;
   onOpenSettings: () => void;
@@ -28,7 +29,7 @@ async function startResize() {
   await getCurrentWindow().startResizeDragging("SouthEast");
 }
 
-export function Widget({ data, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock }: Props) {
+export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock }: Props) {
   const [page, setPage] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollTimeout = useRef<number | undefined>(undefined);
@@ -95,12 +96,12 @@ export function Widget({ data, fxRate, quotes, onOpenSettings, onToggleLock, onA
   return (
     <div
       className="widget"
-      data-wt={data.settings.theme === "system" ? undefined : data.settings.theme}
+      data-wt={theme}
       data-bg={data.settings.background}
       data-border={data.settings.border ? "on" : "off"}
       style={
         {
-          "--r": data.settings.corners === "sharp" ? "0px" : "18px",
+          "--r": data.settings.corners === "sharp" || data.settings.background === "blur" ? "0px" : "18px",
           "--op": data.settings.opacity / 100,
           "--acc": data.settings.accent,
         } as React.CSSProperties

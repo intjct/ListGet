@@ -87,12 +87,13 @@ function migrate(data: AppData): AppData {
     shape?: string;
     zoom?: number;
   };
+  const background = (saved.background as string) === "solid" ? "solid" : (saved.background as string) === "clear" ? "clear" : "blur";
   const corners = saved.corners ?? (shape === "sharp" || shape === "square" ? "sharp" : "round");
   return {
     subscriptions: data.subscriptions ?? seed.subscriptions,
     paylater: data.paylater ?? seed.paylater,
     stocks: data.stocks ?? seed.stocks,
-    settings: { ...seed.settings, ...saved, corners, show: { ...seed.settings.show, ...saved.show } },
+    settings: { ...seed.settings, ...saved, background, corners, show: { ...seed.settings.show, ...saved.show } },
     notifiedKeys: data.notifiedKeys ?? [],
   };
 }

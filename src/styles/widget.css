@@ -79,12 +79,11 @@ body {
   position: relative;
 }
 
-.widget[data-bg="glass"] {
-  backdrop-filter: blur(18px) saturate(1.3);
+.widget[data-bg="blur"] {
+  background: color-mix(in srgb, var(--t-bg) calc(var(--op) * 70%), transparent);
 }
-.widget[data-bg="gradient"] {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 16%, var(--t-bg)), var(--t-bg) 60%);
-  opacity: calc(0.35 + var(--op) * 0.65);
+.widget[data-bg="solid"] {
+  background: var(--t-bg);
 }
 .widget[data-border="on"] {
   border: 1.5px solid color-mix(in srgb, var(--acc) 55%, transparent);
@@ -825,4 +824,8 @@ textarea {
   .big {
     font-size: 22px;
   }
+}
+
+input[type="range"] {
+  accent-color: var(--acc);
 }
