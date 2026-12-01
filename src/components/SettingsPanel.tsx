@@ -1,0 +1,468 @@
+import { useState } from "react";
+import type { AppData, Currency, PayLaterItem, Shape, Subscription } from "../types";
+import { ACCENTS } from "../types";
+import { isTauri } from "../data/persist";
+
+interface Props {
+  data: AppData;
+  onClose: () => void;
+  updateSettings: (patch: Partial<AppData["settings"]>) => void;
+  addSubscription: (s: Omit<Subscription, "id">) => void;
+  updateSubscription: (id: string, patch: Partial<Subscription>) => void;
+  removeSubscription: (id: string) => void;
+  addPaylater: (p: Omit<PayLaterItem, "id">) => void;
+  updatePaylater: (id: string, patch: Partial<PayLaterItem>) => void;
+  removePaylater: (id: string) => void;
+  onExport: () => void;
+  onImport: () => void;
+}
+
+type Tab = "look" | "general" | "subs" | "paylater" | "data";
+
+const SHAPES: { v: Shape; label: string }[] = [
+  { v: "round", label: "มุมมน" },
+  { v: "square", label: "จตุรัส" },
+  { v: "wide", label: "สี่เหลี่ยมผืนผ้า" },
+  { v: "sharp", label: "มุมเหลี่ยม" },
+];
+
+function colorFor(name: string): string {
+  const palette = ["#e50914", "#1db954", "#ff3b30", "#10a37f", "#3b82f6", "#2a3f9d", "#5b5bd6", "#e8762b"];
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % palette.length;
+  return palette[h];
+}
+
+export function SettingsPanel(props: Props) {
+  const { data, onClose, updateSettings } = props;
+  const [tab, setTab] = useState<Tab>("look");
+  const s = data.settings;
+
+  return (
+    <div className="settings-overlay">
+      <div className="settings-panel">
+        <div className="settings-head">
+          <b>ตั้งค่า ListGet</b>
+          <button className="ico" onClick={onClose} aria-label="ปิด">
+            ✕
+          </button>
+        </div>
+        <div className="settings-tabs">
+          <button aria-pressed={tab === "look"} onClick={() => setTab("look")}>
+            ปรับแต่งหน้าตา
+          </button>
+          <button aria-pressed={tab === "general"} onClick={() => setTab("general")}>
+            ทั่วไป
+          </button>
+          <button aria-pressed={tab === "subs"} onClick={() => setTab("subs")}>
+            Subscription
+          </button>
+          <button aria-pressed={tab === "paylater"} onClick={() => setTab("paylater")}>
+            PayLater
+          </button>
+          <button aria-pressed={tab === "data"} onClick={() => setTab("data")}>
+            ข้อมูล
+          </button>
+        </div>
+        <div className="settings-body">
+          {tab === "look" && (
+            <>
+              <div className="sgrp">
+                <div className="slbl">รูปทรง</div>
+                <div className="sseg">
+                  {SHAPES.map((o) => (
+                    <button key={o.v} aria-pressed={s.shape === o.v} onClick={() => updateSettings({ shape: o.v })}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="sgrp">
+                <div className="slbl">ขอบ</div>
+                <div className="sseg">
+                  <button aria-pressed={!s.border} onClick={() => updateSettings({ border: false })}>
+                    ไม่มีขอบ
+                  </button>
+                  <button aria-pressed={s.border} onClick={() => updateSettings({ border: true })}>
+                    มีขอบ
+                  </button>
+                </div>
+              </div>
+              <div className="sgrp">
+                <div className="slbl">พื้นหลัง</div>
+                <div className="sseg">
+                  {(["glass", "solid", "gradient"] as const).map((bg) => (
+                    <button key={bg} aria-pressed={s.background === bg} onClick={() => updateSettings({ background: bg })}>
+                      {bg === "glass" ? "กระจกฝ้า" : bg === "solid" ? "สีทึบ" : "ไล่สี"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="sgrp">
+                <div className="slbl">ธีม</div>
+                <div className="sseg">
+                  <button aria-pressed={s.theme === "light"} onClick={() => updateSettings({ theme: "light" })}>
+                    สว่าง
+                  </button>
+                  <button aria-pressed={s.theme === "dark"} onClick={() => updateSettings({ theme: "dark" })}>
+                    มืด
+                  </button>
+                </div>
+              </div>
+              <div className="sgrp">
+                <div className="slbl">สีหลัก</div>
+                <div className="ssw">
+                  {ACCENTS.map((c) => (
+                    <button
+                      key={c}
+                      style={{ background: c }}
+                      aria-pressed={s.accent === c}
+                      onClick={() => updateSettings({ accent: c })}
+                      aria-label={c}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="sgrp">
+                <div className="slbl">
+                  <span>ความโปร่งใส</span>
+                  <span>{s.opacity}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={20}
+                  max={100}
+                  value={s.opacity}
+                  onChange={(e) => updateSettings({ opacity: Number(e.target.value) })}
+                />
+              </div>
+              <div className="sgrp">
+                <div className="slbl">
+                  <span>ขนาด</span>
+                  <span>{s.zoom}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={70}
+                  max={130}
+                  value={s.zoom}
+                  onChange={(e) => updateSettings({ zoom: Number(e.target.value) })}
+                />
+              </div>
+              <div className="sgrp">
+                <div className="slbl">เปิด/ปิดส่วนต่างๆ</div>
+                {(
+                  [
+                    ["budget", "แถบงบรายเดือน"],
+                    ["paylater", "ผ่อน Shopee PayLater"],
+                    ["calendar", "ปฏิทินวันจ่าย"],
+                    ["pie", "หน้ากราฟวงกลม"],
+                    ["stocks", "หน้าหุ้น"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label className="stg" key={key}>
+                    {label}
+                    <input
+                      type="checkbox"
+                      checked={s.show[key]}
+                      onChange={(e) => updateSettings({ show: { ...s.show, [key]: e.target.checked } })}
+                    />
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === "general" && <GeneralTab {...props} />}
+          {tab === "subs" && <SubsTab {...props} />}
+          {tab === "paylater" && <PaylaterTab {...props} />}
+          {tab === "data" && <DataTab {...props} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GeneralTab({ data, updateSettings }: Props) {
+  const s = data.settings;
+  return (
+    <>
+      <div className="sgrp">
+        <div className="slbl">งบประมาณต่อเดือน (บาท)</div>
+        <div className="sform">
+          <input
+            className="wide"
+            type="number"
+            min={0}
+            value={s.budgetThb}
+            onChange={(e) => updateSettings({ budgetThb: Number(e.target.value) })}
+          />
+        </div>
+      </div>
+      <div className="sgrp">
+        <div className="slbl">แจ้งเตือนก่อนตัดบิลกี่วัน</div>
+        <div className="sform">
+          <input
+            className="wide"
+            type="number"
+            min={0}
+            max={14}
+            value={s.reminderDaysBefore}
+            onChange={(e) => updateSettings({ reminderDaysBefore: Number(e.target.value) })}
+          />
+        </div>
+      </div>
+      {isTauri && (
+        <label className="stg">
+          ปักหมุดอยู่บนสุดเสมอ
+          <input
+            type="checkbox"
+            checked={s.alwaysOnTop}
+            onChange={async (e) => {
+              updateSettings({ alwaysOnTop: e.target.checked });
+              const { getCurrentWindow } = await import("@tauri-apps/api/window");
+              await getCurrentWindow().setAlwaysOnTop(e.target.checked);
+            }}
+          />
+        </label>
+      )}
+      <p className="snote">ปิดวิดเจ็ตด้วยปุ่ม ─ ที่หัวข้อ แล้วเปิดกลับได้จากไอคอนในถาดระบบ (system tray)</p>
+    </>
+  );
+}
+
+function SubsTab({ data, addSubscription, updateSubscription, removeSubscription }: Props) {
+  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const editItem = typeof editing === "string" && editing !== "new" ? data.subscriptions.find((s) => s.id === editing) : null;
+
+  return (
+    <div className="sgrp">
+      <div className="slbl">รายการ Subscription</div>
+      {data.subscriptions.map((s) => (
+        <div className="sitem" key={s.id}>
+          <div className="n">
+            <b>{s.name}</b>
+            <span>
+              {s.currency === "USD" ? `$${s.amount}` : `฿${s.amount}`} · ทุกวันที่ {s.billDay}
+            </span>
+          </div>
+          <button onClick={() => setEditing(s.id)} aria-label="แก้ไข">
+            ✎
+          </button>
+          <button onClick={() => removeSubscription(s.id)} aria-label="ลบ">
+            ✕
+          </button>
+        </div>
+      ))}
+
+      {editing === "new" || editItem ? (
+        <SubForm
+          initial={editItem ?? undefined}
+          onCancel={() => setEditing(null)}
+          onSubmit={(values) => {
+            if (editItem) updateSubscription(editItem.id, values);
+            else addSubscription({ ...values, color: colorFor(values.name), letter: values.name.charAt(0).toUpperCase() || "?" });
+            setEditing(null);
+          }}
+        />
+      ) : (
+        <button className="sbtn add" onClick={() => setEditing("new")}>
+          + เพิ่ม Subscription
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SubForm({
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: Subscription;
+  onSubmit: (v: Omit<Subscription, "id" | "color" | "letter">) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [currency, setCurrency] = useState<Currency>(initial?.currency ?? "THB");
+  const [amount, setAmount] = useState(initial?.amount ?? 0);
+  const [billDay, setBillDay] = useState(initial?.billDay ?? 1);
+  const [trialEndDate, setTrialEndDate] = useState(initial?.trialEndDate ?? "");
+
+  return (
+    <div className="sform">
+      <label className="wide">
+        ชื่อ
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น Netflix" />
+      </label>
+      <label>
+        สกุลเงิน
+        <select value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+          <option value="THB">บาท (THB)</option>
+          <option value="USD">ดอลลาร์ (USD)</option>
+        </select>
+      </label>
+      <label>
+        ราคา
+        <input type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+      </label>
+      <label>
+        ตัดบิลวันที่
+        <input type="number" min={1} max={31} value={billDay} onChange={(e) => setBillDay(Number(e.target.value))} />
+      </label>
+      <label>
+        วันหมดทดลองฟรี (ถ้ามี)
+        <input type="date" value={trialEndDate ?? ""} onChange={(e) => setTrialEndDate(e.target.value)} />
+      </label>
+      <div className="actions">
+        <button className="sbtn ghost" onClick={onCancel}>
+          ยกเลิก
+        </button>
+        <button
+          className="sbtn"
+          onClick={() =>
+            name.trim() &&
+            onSubmit({ name: name.trim(), currency, amount, billDay, trialEndDate: trialEndDate || null })
+          }
+        >
+          บันทึก
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PaylaterTab({ data, addPaylater, updatePaylater, removePaylater }: Props) {
+  const [editing, setEditing] = useState<string | "new" | null>(null);
+  const editItem = typeof editing === "string" && editing !== "new" ? data.paylater.find((p) => p.id === editing) : null;
+
+  return (
+    <div className="sgrp">
+      <div className="slbl">รายการผ่อน Shopee PayLater</div>
+      {data.paylater.map((p) => (
+        <div className="sitem" key={p.id}>
+          <div className="n">
+            <b>{p.name}</b>
+            <span>
+              ฿{p.installmentAmount}/เดือน · งวด {p.currentInstallment}/{p.totalInstallments}
+            </span>
+          </div>
+          <button onClick={() => setEditing(p.id)} aria-label="แก้ไข">
+            ✎
+          </button>
+          <button onClick={() => removePaylater(p.id)} aria-label="ลบ">
+            ✕
+          </button>
+        </div>
+      ))}
+
+      {editing === "new" || editItem ? (
+        <PaylaterForm
+          initial={editItem ?? undefined}
+          onCancel={() => setEditing(null)}
+          onSubmit={(values) => {
+            if (editItem) updatePaylater(editItem.id, values);
+            else addPaylater(values);
+            setEditing(null);
+          }}
+        />
+      ) : (
+        <button className="sbtn add" onClick={() => setEditing("new")}>
+          + เพิ่มรายการผ่อน
+        </button>
+      )}
+    </div>
+  );
+}
+
+function PaylaterForm({
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: PayLaterItem;
+  onSubmit: (v: Omit<PayLaterItem, "id">) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [installmentAmount, setInstallmentAmount] = useState(initial?.installmentAmount ?? 0);
+  const [totalInstallments, setTotalInstallments] = useState(initial?.totalInstallments ?? 1);
+  const [currentInstallment, setCurrentInstallment] = useState(initial?.currentInstallment ?? 0);
+  const [billDay, setBillDay] = useState(initial?.billDay ?? 1);
+  const [endLabel, setEndLabel] = useState(initial?.endLabel ?? "");
+
+  return (
+    <div className="sform">
+      <label className="wide">
+        ชื่อสินค้า
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น หูฟังไร้สาย" />
+      </label>
+      <label>
+        ยอดผ่อน/เดือน (บาท)
+        <input
+          type="number"
+          min={0}
+          value={installmentAmount}
+          onChange={(e) => setInstallmentAmount(Number(e.target.value))}
+        />
+      </label>
+      <label>
+        จำนวนงวดทั้งหมด
+        <input
+          type="number"
+          min={1}
+          value={totalInstallments}
+          onChange={(e) => setTotalInstallments(Number(e.target.value))}
+        />
+      </label>
+      <label>
+        จ่ายไปแล้วกี่งวด
+        <input
+          type="number"
+          min={0}
+          value={currentInstallment}
+          onChange={(e) => setCurrentInstallment(Number(e.target.value))}
+        />
+      </label>
+      <label>
+        ตัดบิลวันที่
+        <input type="number" min={1} max={31} value={billDay} onChange={(e) => setBillDay(Number(e.target.value))} />
+      </label>
+      <label className="wide">
+        จบเมื่อ (ข้อความ เช่น ก.พ. 2027)
+        <input value={endLabel} onChange={(e) => setEndLabel(e.target.value)} />
+      </label>
+      <div className="actions">
+        <button className="sbtn ghost" onClick={onCancel}>
+          ยกเลิก
+        </button>
+        <button
+          className="sbtn"
+          onClick={() =>
+            name.trim() &&
+            onSubmit({ name: name.trim(), installmentAmount, totalInstallments, currentInstallment, billDay, endLabel })
+          }
+        >
+          บันทึก
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DataTab({ onExport, onImport }: Props) {
+  return (
+    <div className="sgrp">
+      <div className="slbl">สำรอง / นำเข้าข้อมูล</div>
+      <p className="snote">สำรองข้อมูลทั้งหมด (รายการ, การตั้งค่า) เป็นไฟล์ .json เก็บไว้ หรือกู้คืนจากไฟล์ที่เคยสำรองไว้</p>
+      <div className="backup-row">
+        <button className="sbtn" onClick={onExport}>
+          สำรองข้อมูล
+        </button>
+        <button className="sbtn ghost" onClick={onImport}>
+          นำเข้าข้อมูล
+        </button>
+      </div>
+    </div>
+  );
+}
