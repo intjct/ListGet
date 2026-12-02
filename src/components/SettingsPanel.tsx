@@ -65,17 +65,17 @@ export function SettingsPanel(props: Props) {
                 <div className="slbl">มุมวิดเจ็ต</div>
                 <div className="sseg">
                   <button
-                    aria-pressed={s.corners === "round" && s.background !== "blur"}
-                    disabled={s.background === "blur"}
+                    aria-pressed={s.corners === "round" && s.background !== "acrylic"}
+                    disabled={s.background === "acrylic"}
                     onClick={() => updateSettings({ corners: "round" })}
                   >
                     มน
                   </button>
-                  <button aria-pressed={s.corners === "sharp" || s.background === "blur"} onClick={() => updateSettings({ corners: "sharp" })}>
+                  <button aria-pressed={s.corners === "sharp" || s.background === "acrylic"} onClick={() => updateSettings({ corners: "sharp" })}>
                     เหลี่ยม
                   </button>
                 </div>
-                {s.background === "blur" && <p className="snote">พื้นหลังแบบเบลอใช้ได้กับมุมเหลี่ยมเท่านั้น</p>}
+                {s.background === "acrylic" && <p className="snote">พื้นหลังแบบเบลอใช้ได้กับมุมเหลี่ยมเท่านั้น</p>}
               </div>
               <div className="sgrp">
                 <div className="slbl">ขอบ</div>
@@ -91,12 +91,15 @@ export function SettingsPanel(props: Props) {
               <div className="sgrp">
                 <div className="slbl">พื้นหลัง</div>
                 <div className="sseg">
-                  {(["blur", "clear", "solid"] as const).map((bg) => (
+                  {(["clear", "acrylic", "solid"] as const).map((bg) => (
                     <button key={bg} aria-pressed={s.background === bg} onClick={() => updateSettings({ background: bg })}>
-                      {bg === "blur" ? "เบลอ" : bg === "clear" ? "โปร่งใส" : "ทึบ"}
+                      {bg === "acrylic" ? "เบลอ (Acrylic)" : bg === "clear" ? "โปร่งใส" : "ทึบ"}
                     </button>
                   ))}
                 </div>
+                {s.background === "acrylic" && (
+                  <p className="snote">โหมดเบลออาจทำให้ลากหรือย่อขยายวิดเจ็ตหน่วงบน Windows 10 ถ้าหน่วงให้เลือก "โปร่งใส"</p>
+                )}
               </div>
               <div className="sgrp">
                 <div className="slbl">ธีม</div>

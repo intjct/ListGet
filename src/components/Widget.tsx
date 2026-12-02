@@ -101,7 +101,7 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
       data-border={data.settings.border ? "on" : "off"}
       style={
         {
-          "--r": data.settings.corners === "sharp" || data.settings.background === "blur" ? "0px" : "18px",
+          "--r": data.settings.corners === "sharp" || data.settings.background === "acrylic" ? "0px" : "18px",
           "--op": data.settings.opacity / 100,
           "--acc": data.settings.accent,
         } as React.CSSProperties

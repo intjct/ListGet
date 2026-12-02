@@ -30,7 +30,7 @@ function MainWindow() {
     import("@tauri-apps/api/window")
       .then(async ({ getCurrentWindow, Effect }) => {
         const win = getCurrentWindow();
-        if (background === "blur") {
+        if (background === "acrylic") {
           await win.setEffects({
             effects: [Effect.Acrylic],
             color: theme === "dark" ? [22, 25, 34, 40] : [255, 255, 255, 40],

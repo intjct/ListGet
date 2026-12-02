@@ -87,7 +87,8 @@ function migrate(data: AppData): AppData {
     shape?: string;
     zoom?: number;
   };
-  const background = (saved.background as string) === "solid" ? "solid" : (saved.background as string) === "clear" ? "clear" : "blur";
+  const savedBg = saved.background as string | undefined;
+  const background = savedBg === "solid" || savedBg === "acrylic" ? savedBg : "clear";
   const corners = saved.corners ?? (shape === "sharp" || shape === "square" ? "sharp" : "round");
   return {
     subscriptions: data.subscriptions ?? seed.subscriptions,

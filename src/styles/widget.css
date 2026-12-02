@@ -79,7 +79,7 @@ body {
   position: relative;
 }
 
-.widget[data-bg="blur"] {
+.widget[data-bg="acrylic"] {
   background: color-mix(in srgb, var(--t-bg) calc(var(--op) * 70%), transparent);
 }
 .widget[data-bg="solid"] {
