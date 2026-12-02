@@ -6,5 +6,5 @@ export async function openSettingsWindow(): Promise<void> {
     await invoke("open_settings");
     return;
   }
-  window.open("/?view=settings", "listget-settings", "width=460,height=660");
+  window.open("/?view=settings", "listget-settings", "width=680,height=620");
 }

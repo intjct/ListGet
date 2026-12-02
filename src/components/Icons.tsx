@@ -82,3 +82,52 @@ export const IconArrowDown = (p: P) => (
     <path d="m6 9 6 6 6-6" />
   </Svg>
 );
+
+export const IconList = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />
+  </Svg>
+);
+
+export const IconWallet = (p: P) => (
+  <Svg {...p}>
+    <path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6" />
+    <path d="M16 13h.01" />
+  </Svg>
+);
+
+export const IconPalette = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-1.4-1-1.5-1-2.5S14 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" />
+    <path d="M7.5 11h.01M10 7.5h.01M15 7.5h.01" />
+  </Svg>
+);
+
+export const IconLayout = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" />
+  </Svg>
+);
+
+export const IconDatabase = (p: P) => (
+  <Svg {...p}>
+    <ellipse cx="12" cy="5" rx="8" ry="3" />
+    <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+    <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+  </Svg>
+);
+
+export const IconChevronLeft = (p: P) => (
+  <Svg {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Svg>
+);
+
+export const IconTrash = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+  </Svg>
+);
