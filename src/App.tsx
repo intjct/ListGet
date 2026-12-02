@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import "./styles/widget.css";
 import { useAppState } from "./hooks/useAppState";
 import { Widget } from "./components/Widget";
@@ -19,6 +19,18 @@ function MainWindow() {
     if (!isTauri || alwaysOnTop === undefined) return;
     import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().setAlwaysOnTop(alwaysOnTop));
   }, [alwaysOnTop]);
+
+  const onDesktop = state.data?.settings.onDesktop;
+  const attached = useRef(false);
+
+  useEffect(() => {
+    // Only detach if we attached earlier, so a normal window is left untouched.
+    if (!isTauri || onDesktop === undefined || (!onDesktop && !attached.current)) return;
+    attached.current = onDesktop;
+    import("@tauri-apps/api/core")
+      .then(({ invoke }) => invoke("set_desktop_mode", { enabled: onDesktop }))
+      .catch((err) => console.error("desktop mode failed", err));
+  }, [onDesktop]);
 
   useEffect(() => {
     if (!isTauri || locked === undefined) return;
@@ -58,6 +70,7 @@ function MainWindow() {
         onAddStock={state.addStock}
         onRemoveStock={state.removeStock}
         onSetPaid={(id, paidMonth) => state.updateSubscription(id, { paidMonth })}
+        onReorder={state.reorderSubscriptions}
       />
     </div>
   );

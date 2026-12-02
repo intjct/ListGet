@@ -18,6 +18,7 @@ interface Props {
   onAddStock: (symbol: string) => void;
   onRemoveStock: (symbol: string) => void;
   onSetPaid: (id: string, paidMonth: string | null) => void;
+  onReorder: (ids: string[]) => void;
 }
 
 async function hideWindow() {
@@ -31,7 +32,7 @@ async function startResize() {
   await getCurrentWindow().startResizeDragging("SouthEast");
 }
 
-export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock, onSetPaid }: Props) {
+export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock, onSetPaid, onReorder }: Props) {
   const [page, setPage] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollTimeout = useRef<number | undefined>(undefined);
@@ -49,6 +50,8 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
             fxRate={fxRate}
             onOpenSettings={onOpenSettings}
             onSetPaid={onSetPaid}
+            sortMode={data.settings.sortMode}
+            onReorder={onReorder}
           />
         ),
       },
@@ -73,7 +76,7 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
       });
     }
     return list;
-  }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings, onSetPaid]);
+  }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings, onSetPaid, onReorder]);
 
   const activePage = Math.min(page, pages.length - 1);
   const locked = data.settings.locked;

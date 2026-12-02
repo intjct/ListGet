@@ -218,7 +218,19 @@ function LookPage({ settings: s, update }: PageProps) {
           onChange={(locked) => update({ locked })}
         />
         {isTauri && (
-          <Toggle label="อยู่บนสุดเสมอ" checked={s.alwaysOnTop} onChange={(alwaysOnTop) => update({ alwaysOnTop })} />
+          <>
+            <Toggle
+              label="อยู่บนสุดเสมอ"
+              checked={s.alwaysOnTop}
+              onChange={(alwaysOnTop) => update(alwaysOnTop ? { alwaysOnTop, onDesktop: false } : { alwaysOnTop })}
+            />
+            <Toggle
+              label="ฝังบนเดสก์ท็อป"
+              hint="กด Win+D แล้ววิดเจ็ตไม่พับ แต่หน้าต่างอื่นทับได้"
+              checked={s.onDesktop}
+              onChange={(onDesktop) => update(onDesktop ? { onDesktop, alwaysOnTop: false } : { onDesktop })}
+            />
+          </>
         )}
       </Group>
       <p className="snote">

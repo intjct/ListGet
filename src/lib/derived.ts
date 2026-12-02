@@ -4,8 +4,13 @@ export function subPriceThb(sub: Subscription, fxRate: number): number {
   return sub.currency === "USD" ? sub.amount * fxRate : sub.amount;
 }
 
-export function subTotalThb(subs: Subscription[], fxRate: number): number {
-  return subs.reduce((a, s) => a + subPriceThb(s, fxRate), 0);
+// A yearly bill counts in full, and only in the month it is charged.
+export function dueThisMonth(sub: Subscription, today = new Date()): boolean {
+  return sub.cycle !== "yearly" || sub.billMonth === today.getMonth() + 1;
+}
+
+export function subTotalThb(subs: Subscription[], fxRate: number, today = new Date()): number {
+  return subs.filter((s) => dueThisMonth(s, today)).reduce((a, s) => a + subPriceThb(s, fxRate), 0);
 }
 
 export function paylaterTotalThb(items: PayLaterItem[]): number {

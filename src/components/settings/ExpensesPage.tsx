@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { AppData, Currency, PayLaterItem, Subscription } from "../../types";
+import type { AppData, BillCycle, Currency, PayLaterItem, Settings, SortMode, Subscription } from "../../types";
 import { faviconUrl, guessDomain } from "../../lib/icons";
-import { daysUntilBillDay, thb } from "../../lib/format";
+import { daysUntilBill, thb, THAI_MONTH_SHORT, type BillSchedule } from "../../lib/format";
 import { IconAvatar } from "../IconAvatar";
 import { IconChevronLeft, IconChevronRight, IconPlus, IconTrash } from "../Icons";
 
@@ -16,8 +16,8 @@ export interface ExpenseActions {
 
 type Editing = { kind: "sub" | "paylater"; id: string | null } | null;
 
-const byNextBill = <T extends { billDay: number }>(items: T[]) =>
-  [...items].sort((a, b) => daysUntilBillDay(a.billDay) - daysUntilBillDay(b.billDay));
+const byNextBill = <T extends BillSchedule>(items: T[]) =>
+  [...items].sort((a, b) => daysUntilBill(a) - daysUntilBill(b));
 
 function colorFor(name: string): string {
   const palette = ["#e50914", "#1db954", "#ff3b30", "#10a37f", "#3b82f6", "#2a3f9d", "#5b5bd6", "#e8762b"];
@@ -26,7 +26,9 @@ function colorFor(name: string): string {
   return palette[h];
 }
 
-export function ExpensesPage({ data, ...actions }: ExpenseActions & { data: AppData }) {
+type PageProps = ExpenseActions & { data: AppData; updateSettings: (patch: Partial<Settings>) => void };
+
+export function ExpensesPage({ data, updateSettings, ...actions }: PageProps) {
   const [editing, setEditing] = useState<Editing>(null);
   const close = () => setEditing(null);
 
@@ -75,13 +77,21 @@ export function ExpensesPage({ data, ...actions }: ExpenseActions & { data: AppD
 
   return (
     <>
-      <ListSection title="Subscription" onAdd={() => setEditing({ kind: "sub", id: null })}>
-        {byNextBill(data.subscriptions).map((s) => (
+      <ListSection
+        title="Subscription"
+        onAdd={() => setEditing({ kind: "sub", id: null })}
+        extra={<SortPicker value={data.settings.sortMode} onChange={(sortMode) => updateSettings({ sortMode })} />}
+      >
+        {(data.settings.sortMode === "manual" ? data.subscriptions : byNextBill(data.subscriptions)).map((s) => (
           <button className="srow" key={s.id} onClick={() => setEditing({ kind: "sub", id: s.id })}>
             <IconAvatar domain={s.iconDomain} color={s.color} letter={s.letter} />
             <span className="srow-n">
               <b>{s.name}</b>
-              <small>ทุกวันที่ {s.billDay}</small>
+              <small>
+                {s.cycle === "yearly"
+                  ? `รายปี · ${s.billDay} ${THAI_MONTH_SHORT[(s.billMonth ?? 1) - 1]}`
+                  : `ทุกวันที่ ${s.billDay}`}
+              </small>
             </span>
             <span className="srow-p">{s.currency === "USD" ? `$${s.amount}` : `฿${thb(s.amount)}`}</span>
             <IconChevronRight />
@@ -107,7 +117,31 @@ export function ExpensesPage({ data, ...actions }: ExpenseActions & { data: AppD
   );
 }
 
-function ListSection({ title, onAdd, children }: { title: string; onAdd: () => void; children: ReactNode[] }) {
+function SortPicker({ value, onChange }: { value: SortMode; onChange: (v: SortMode) => void }) {
+  const options: [SortMode, string][] = [
+    ["date", "ตามวันตัดบิล"],
+    ["manual", "จัดเอง"],
+  ];
+  return (
+    <div className="ssort">
+      <span className="sseg" role="group" aria-label="เรียงรายการ">
+        {options.map(([v, text]) => (
+          <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>
+            {text}
+          </button>
+        ))}
+      </span>
+      {value === "manual" && <p className="snote">ลากรายการขึ้นลงบนวิดเจ็ตเพื่อจัดลำดับ</p>}
+    </div>
+  );
+}
+
+function ListSection({ title, onAdd, extra, children }: {
+  title: string;
+  onAdd: () => void;
+  extra?: ReactNode;
+  children: ReactNode[];
+}) {
   return (
     <section className="sgrp">
       <div className="shead">
@@ -116,6 +150,7 @@ function ListSection({ title, onAdd, children }: { title: string; onAdd: () => v
           <IconPlus size={14} /> เพิ่ม
         </button>
       </div>
+      {extra}
       <div className="scard slist">{children.length ? children : <p className="snote sempty">ยังไม่มีรายการ</p>}</div>
     </section>
   );
@@ -218,6 +253,8 @@ function SubForm({ initial, onSubmit, onBack, onDelete }: {
   const [currency, setCurrency] = useState<Currency>(initial?.currency ?? "THB");
   const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
   const [billDay, setBillDay] = useState(initial?.billDay ?? 1);
+  const [cycle, setCycle] = useState<BillCycle>(initial?.cycle ?? "monthly");
+  const [billMonth, setBillMonth] = useState(initial?.billMonth ?? new Date().getMonth() + 1);
   const [trialEndDate, setTrialEndDate] = useState(initial?.trialEndDate ?? "");
   const [iconDomain, setIconDomain] = useState(initial?.iconDomain ?? "");
   const [domainTouched, setDomainTouched] = useState(Boolean(initial));
@@ -240,6 +277,10 @@ function SubForm({ initial, onSubmit, onBack, onDelete }: {
           currency,
           amount: Number(amount),
           billDay,
+          cycle,
+          billMonth: cycle === "yearly" ? billMonth : undefined,
+          // A tick from the old cycle would mean something else in the new one.
+          ...(initial && cycle !== (initial.cycle ?? "monthly") ? { paidMonth: null } : {}),
           trialEndDate: trialEndDate || null,
           iconDomain: iconDomain.trim() || null,
         });
@@ -256,7 +297,13 @@ function SubForm({ initial, onSubmit, onBack, onDelete }: {
           placeholder="Netflix"
         />
       </Field>
-      <Field label="ราคาต่อเดือน" error={submitted ? amountError : undefined}>
+      <Field label="รอบบิล" wide>
+        <select value={cycle} onChange={(e) => setCycle(e.target.value as BillCycle)}>
+          <option value="monthly">รายเดือน</option>
+          <option value="yearly">รายปี</option>
+        </select>
+      </Field>
+      <Field label={cycle === "yearly" ? "ราคาต่อปี" : "ราคาต่อเดือน"} error={submitted ? amountError : undefined}>
         <input type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </Field>
       <Field label="สกุลเงิน">
@@ -265,9 +312,20 @@ function SubForm({ initial, onSubmit, onBack, onDelete }: {
           <option value="USD">ดอลลาร์ ($)</option>
         </select>
       </Field>
-      <Field label="ตัดบิลทุกวันที่">
+      <Field label={cycle === "yearly" ? "ตัดบิลวันที่" : "ตัดบิลทุกวันที่"}>
         <DaySelect value={billDay} onChange={setBillDay} />
       </Field>
+      {cycle === "yearly" && (
+        <Field label="ตัดบิลเดือน">
+          <select value={billMonth} onChange={(e) => setBillMonth(Number(e.target.value))}>
+            {THAI_MONTH_SHORT.map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label="หมดทดลองฟรี" hint="เว้นว่างถ้าไม่มี">
         <input type="date" value={trialEndDate} onChange={(e) => setTrialEndDate(e.target.value)} />
       </Field>

@@ -3,6 +3,9 @@ export type Background = "acrylic" | "clear" | "solid";
 export type ThemeMode = "light" | "dark" | "system";
 export type Currency = "THB" | "USD";
 
+export type BillCycle = "monthly" | "yearly";
+export type SortMode = "date" | "manual";
+
 export interface Subscription {
   id: string;
   name: string;
@@ -11,9 +14,13 @@ export interface Subscription {
   currency: Currency;
   amount: number;
   billDay: number;
+  /** Missing means monthly. */
+  cycle?: BillCycle;
+  /** 1-12, yearly bills only. */
+  billMonth?: number;
   trialEndDate?: string | null;
   iconDomain?: string | null;
-  /** Calendar month ("2026-12") the user ticked this bill as paid. */
+  /** Month ("2026-12") the bill was ticked as paid. Yearly bills only compare the year. */
   paidMonth?: string | null;
 }
 
@@ -51,6 +58,10 @@ export interface Settings {
   reminderDaysBefore: number;
   alwaysOnTop: boolean;
   locked: boolean;
+  /** Attach the widget to the desktop so Win+D keeps it visible. */
+  onDesktop: boolean;
+  /** "manual" keeps the order of the subscriptions array. */
+  sortMode: SortMode;
 }
 
 export interface AppData {
@@ -82,4 +93,6 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderDaysBefore: 3,
   alwaysOnTop: false,
   locked: false,
+  onDesktop: false,
+  sortMode: "date",
 };

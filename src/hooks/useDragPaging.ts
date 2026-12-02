@@ -54,7 +54,13 @@ export function useDragPaging(
 
       const dx = e.clientX - d.x;
       if (!d.active) {
-        if (Math.abs(dx) < START_PX || Math.abs(dx) < Math.abs(e.clientY - d.y)) return;
+        const dy = e.clientY - d.y;
+        if (Math.abs(dx) < START_PX && Math.abs(dy) < START_PX) return;
+        // Mostly vertical: leave this gesture to row reordering.
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          drag.current = null;
+          return;
+        }
         d.active = true;
         window.clearTimeout(settle.current);
         el.setPointerCapture(e.pointerId);

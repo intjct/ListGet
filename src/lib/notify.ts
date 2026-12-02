@@ -1,5 +1,5 @@
 import { isTauri } from "../data/persist";
-import { daysUntilBillDay } from "./format";
+import { daysUntilBill, daysUntilBillDay, nextBillDate } from "./format";
 import { isPaid } from "./paid";
 import type { PayLaterItem, Subscription } from "../types";
 
@@ -40,9 +40,8 @@ export function collectDueReminders(
   const bills: ReminderBill[] = [];
 
   for (const s of subscriptions) {
-    const daysLeft = daysUntilBillDay(s.billDay, today);
-    const nextBill = new Date(today.getFullYear(), today.getMonth(), today.getDate() + daysLeft);
-    if (daysLeft <= reminderDaysBefore && !isPaid(s, nextBill)) {
+    const daysLeft = daysUntilBill(s, today);
+    if (daysLeft <= reminderDaysBefore && !isPaid(s, nextBillDate(s, today))) {
       bills.push({
         key: `sub-${s.id}`,
         name: s.name,

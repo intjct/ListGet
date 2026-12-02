@@ -125,6 +125,22 @@ export function useAppState({ primary }: { primary: boolean }) {
     setData((d) => (d ? { ...d, subscriptions: d.subscriptions.filter((s) => s.id !== id) } : d));
   }, []);
 
+  // `ids` is the new on-screen order. Reordering switches the list to manual sorting.
+  const reorderSubscriptions = useCallback((ids: string[]) => {
+    setData((d) => {
+      if (!d) return d;
+      const rank = (id: string) => {
+        const i = ids.indexOf(id);
+        return i < 0 ? ids.length : i;
+      };
+      return {
+        ...d,
+        subscriptions: [...d.subscriptions].sort((a, b) => rank(a.id) - rank(b.id)),
+        settings: { ...d.settings, sortMode: "manual" },
+      };
+    });
+  }, []);
+
   const addPaylater = useCallback((item: Omit<PayLaterItem, "id">) => {
     setData((d) => (d ? { ...d, paylater: [...d.paylater, { ...item, id: uid() }] } : d));
   }, []);
@@ -164,6 +180,7 @@ export function useAppState({ primary }: { primary: boolean }) {
     addSubscription,
     updateSubscription,
     removeSubscription,
+    reorderSubscriptions,
     addPaylater,
     updatePaylater,
     removePaylater,

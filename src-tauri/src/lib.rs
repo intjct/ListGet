@@ -40,6 +40,62 @@ async fn open_settings(app: AppHandle) {
     open_settings_window(&app);
 }
 
+// "Show desktop" (Win+D) leaves windows owned by the desktop on screen, so owning
+// the widget by the desktop window keeps it visible there, much like Rainmeter.
+#[cfg(windows)]
+mod desktop {
+    use std::ptr::{null, null_mut};
+    use windows_sys::Win32::Foundation::{BOOL, FALSE, HWND, LPARAM, TRUE};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, FindWindowExW, GWLP_HWNDPARENT, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE,
+        SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos,
+    };
+
+    // The icon view lives under either Progman or a WorkerW, so look through them all.
+    unsafe extern "system" fn find_host(hwnd: HWND, out: LPARAM) -> BOOL {
+        let class: Vec<u16> = "SHELLDLL_DefView\0".encode_utf16().collect();
+        unsafe {
+            if FindWindowExW(hwnd, null_mut(), class.as_ptr(), null()).is_null() {
+                return TRUE;
+            }
+            *(out as *mut HWND) = hwnd;
+        }
+        FALSE
+    }
+
+    pub fn set_attached(hwnd: HWND, attached: bool) -> Result<(), String> {
+        let mut host: HWND = null_mut();
+        if attached {
+            unsafe { EnumWindows(Some(find_host), &mut host as *mut HWND as LPARAM) };
+            if host.is_null() {
+                return Err("desktop window not found".into());
+            }
+        }
+        unsafe {
+            SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, host as isize);
+            if attached {
+                let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+                SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, flags);
+            }
+        }
+        Ok(())
+    }
+}
+
+#[tauri::command]
+fn set_desktop_mode(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+        desktop::set_attached(hwnd.0 as _, enabled)?;
+        // Changing the owner can bring the taskbar button back.
+        window.set_skip_taskbar(true).map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    let _ = (window, enabled);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -98,7 +154,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![open_settings])
+        .invoke_handler(tauri::generate_handler![open_settings, set_desktop_mode])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -1,7 +1,7 @@
 import type { PayLaterItem, SectionVisibility, Subscription } from "../../types";
 import { Donut, type DonutPart } from "../Donut";
 import { daysInMonth, firstWeekdayOfMonth, monthLabel } from "../../lib/format";
-import { subPriceThb } from "../../lib/derived";
+import { dueThisMonth, subPriceThb } from "../../lib/derived";
 import { ScrollPage } from "../ScrollPage";
 
 interface Props {
@@ -12,15 +12,16 @@ interface Props {
 }
 
 export function ChartsPage({ subscriptions, paylater, show, fxRate }: Props) {
+  const today = new Date();
+  const due = subscriptions.filter((s) => dueThisMonth(s, today));
   const parts: DonutPart[] = [
-    ...subscriptions.map((s) => ({ name: s.name, value: subPriceThb(s, fxRate), color: s.color })),
+    ...due.map((s) => ({ name: s.name, value: subPriceThb(s, fxRate), color: s.color })),
     ...(show.paylater && paylater.length > 0
       ? [{ name: "ผ่อน PayLater", value: paylater.reduce((a, p) => a + p.installmentAmount, 0), color: "#e8762b" }]
       : []),
   ];
 
-  const today = new Date();
-  const payDays = new Set(subscriptions.map((s) => s.billDay));
+  const payDays = new Set(due.map((s) => s.billDay));
   const plDays = new Set(show.paylater ? paylater.map((p) => p.billDay) : []);
   const total = daysInMonth(today);
   const firstWeekday = firstWeekdayOfMonth(today);

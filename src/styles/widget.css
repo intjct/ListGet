@@ -336,9 +336,34 @@ body {
   margin-left: 6px;
   vertical-align: 1px;
 }
+.tag.neutral {
+  background: var(--t-soft);
+  color: var(--t-mut);
+}
+.rel {
+  font-style: normal;
+}
+.list .it.lifted {
+  background: var(--t-soft);
+  border-radius: 10px;
+  cursor: grabbing;
+}
+.ssort {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
 .soon {
   color: var(--acc) !important;
   font-weight: 500;
+}
+/* Lighten the accent on dark, or the navy accent makes this text invisible. */
+.widget[data-wt="dark"] .soon {
+  color: color-mix(in srgb, var(--acc) 55%, #fff) !important;
+}
+.widget[data-wt="dark"] .dots button[aria-current="true"] {
+  background: color-mix(in srgb, var(--acc) 55%, #fff);
 }
 .paybtn {
   position: relative;
@@ -996,17 +1021,82 @@ input.switch:checked::after {
     display: none;
   }
 }
+/* Small widget: one line per item, scroll with the mouse wheel for the rest. */
 @container (max-height: 260px) or (max-width: 280px) {
-  .list .it:not(.next),
-  .plbox,
+  .wh {
+    min-height: 30px;
+    padding: 6px 12px 0;
+  }
+  .pg {
+    padding: 2px 12px 8px;
+    gap: var(--s1);
+  }
+  .pg > * {
+    flex-shrink: 0;
+  }
+  .pg[data-more="true"] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  }
+  .sum {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--s2);
+  }
+  .big {
+    font-size: 18px;
+  }
   .bud {
     display: none;
   }
-  .list .it {
-    border-bottom: 0;
+  .it {
+    gap: var(--s2);
+    padding: 3px 0;
   }
-  .big {
-    font-size: 22px;
+  .it .ic {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    font-size: 11px;
+  }
+  .it div.ic {
+    padding: 3px !important;
+  }
+  .paybtn,
+  .paycheck {
+    border-radius: 7px;
+  }
+  .paycheck svg {
+    width: 14px;
+    height: 14px;
+  }
+  .it .n {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .it .n b {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+  }
+  .it .n > span {
+    flex: none;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .it .n .tag,
+  .it .p span {
+    display: none;
+  }
+  .it .p {
+    font-size: 12.5px;
+  }
+}
+@container (max-width: 320px) {
+  .rel {
+    display: none;
   }
 }
 

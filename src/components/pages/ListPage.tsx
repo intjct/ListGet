@@ -1,12 +1,13 @@
 import { useState } from "react";
-import type { PayLaterItem, SectionVisibility, Subscription } from "../../types";
-import { thb, daysUntilBillDay, billDateLabel } from "../../lib/format";
+import type { PayLaterItem, SectionVisibility, SortMode, Subscription } from "../../types";
+import { thb, daysUntilBill, billDateLabel } from "../../lib/format";
 import { isTrialActive, paylaterTotalThb, subPriceThb, subTotalThb, trialLabel } from "../../lib/derived";
 import { IconAvatar } from "../IconAvatar";
 import { IconCheck, IconChevronDown, IconChevronRight, IconPlus } from "../Icons";
 import { ScrollPage } from "../ScrollPage";
 import { isPaid, monthKey } from "../../lib/paid";
 import { useToday } from "../../hooks/useToday";
+import { useDragReorder } from "../../hooks/useDragReorder";
 
 interface Props {
   subscriptions: Subscription[];
@@ -16,22 +17,28 @@ interface Props {
   fxRate: number;
   onOpenSettings: () => void;
   onSetPaid: (id: string, paidMonth: string | null) => void;
+  sortMode: SortMode;
+  onReorder: (ids: string[]) => void;
 }
 
-export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onOpenSettings, onSetPaid }: Props) {
+export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onOpenSettings, onSetPaid, sortMode, onReorder }: Props) {
   const [plOpen, setPlOpen] = useState(true);
   const today = useToday();
-  const subTotal = subTotalThb(subscriptions, fxRate);
+  const subTotal = subTotalThb(subscriptions, fxRate, today);
   const plTotal = paylaterTotalThb(paylater);
   const total = show.paylater ? subTotal + plTotal : subTotal;
   const pct = Math.min(100, budgetThb > 0 ? (total / budgetThb) * 100 : 0);
   const over = budgetThb > 0 && total > budgetThb;
 
-  const sorted = subscriptions
-    .map((s) => ({ s, left: daysUntilBillDay(s.billDay, today), paid: isPaid(s, today) }))
-    .sort((a, b) => a.left - b.left);
-  // The row that stays visible when the widget is tiny: the first one still to pay.
-  const nextIndex = Math.max(0, sorted.findIndex((x) => !x.paid));
+  const rows = subscriptions.map((s) => ({ s, left: daysUntilBill(s, today), paid: isPaid(s, today) }));
+  if (sortMode === "date") rows.sort((a, b) => a.left - b.left);
+  // Highlight the closest bill still to pay, wherever it sits in the list.
+  const nextId = rows.filter((x) => !x.paid).sort((a, b) => a.left - b.left)[0]?.s.id;
+  const reorder = useDragReorder(
+    rows.map((x) => x.s.id),
+    onReorder
+  );
+  const sorted = reorder.order.flatMap((id) => rows.find((x) => x.s.id === id) ?? []);
 
   return (
     <ScrollPage label="รายการ">
@@ -61,14 +68,15 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
           </button>
         </div>
       ) : (
-        <div className="list">
-          {sorted.map(({ s, left, paid }, i) => {
+        <div className="list" {...reorder.handlers}>
+          {sorted.map(({ s, left, paid }) => {
             const trial = isTrialActive(s.trialEndDate);
-            const date = billDateLabel(s.billDay, today);
-            const billText = left <= 0 ? `${date} · วันนี้` : left <= 7 ? `${date} · อีก ${left} วัน` : date;
-            const next = i === nextIndex;
+            const date = billDateLabel(s, today);
+            const rel = left <= 0 ? "วันนี้" : left <= 7 ? `อีก ${left} วัน` : null;
+            const next = s.id === nextId;
+            const cls = `it${paid ? " paid" : ""}${reorder.draggingId === s.id ? " lifted" : ""}`;
             return (
-              <div className={`it${paid ? " paid" : ""}${next ? " next" : ""}`} key={s.id}>
+              <div className={cls} key={s.id} data-id={s.id}>
                 <button
                   className="paybtn"
                   aria-pressed={paid}
@@ -84,6 +92,7 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
                 <div className="n">
                   <b>
                     {s.name}
+                    {s.cycle === "yearly" && <span className="tag neutral">รายปี</span>}
                     {trial && <span className="tag">ทดลองฟรี</span>}
                   </b>
                   {paid ? (
@@ -92,7 +101,14 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
                     </span>
                   ) : (
                     <span className={next ? "soon" : undefined}>
-                      {trial && s.trialEndDate ? trialLabel(s.trialEndDate) : billText}
+                      {trial && s.trialEndDate ? (
+                        trialLabel(s.trialEndDate)
+                      ) : (
+                        <>
+                          {date}
+                          {rel && <i className="rel"> · {rel}</i>}
+                        </>
+                      )}
                     </span>
                   )}
                 </div>
