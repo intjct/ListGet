@@ -189,6 +189,13 @@ body {
 .track::-webkit-scrollbar {
   display: none;
 }
+.track[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+.track[data-dragging] * {
+  cursor: grabbing;
+}
 .pg {
   flex: 0 0 100%;
   scroll-snap-align: start;
@@ -332,6 +339,46 @@ body {
 .soon {
   color: var(--acc) !important;
   font-weight: 500;
+}
+.paybtn {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.paycheck {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: var(--t-bg);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.paybtn:hover .paycheck,
+.paybtn:focus-visible .paycheck {
+  opacity: 0.7;
+}
+.paybtn[aria-pressed="true"] .paycheck {
+  opacity: 1;
+}
+.it.paid .n,
+.it.paid .p {
+  opacity: 0.6;
+}
+.it .n .paidtag {
+  font-style: normal;
+  font-weight: 600;
+  padding: 0 7px;
+  margin-right: 4px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--t-fg);
 }
 .plbox {
   border-radius: 14px;
@@ -950,10 +997,13 @@ input.switch:checked::after {
   }
 }
 @container (max-height: 260px) or (max-width: 280px) {
-  .list .it:nth-child(n + 2),
+  .list .it:not(.next),
   .plbox,
   .bud {
     display: none;
+  }
+  .list .it {
+    border-bottom: 0;
   }
   .big {
     font-size: 22px;

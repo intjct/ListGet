@@ -3,8 +3,10 @@ import type { PayLaterItem, SectionVisibility, Subscription } from "../../types"
 import { thb, daysUntilBillDay, billDateLabel } from "../../lib/format";
 import { isTrialActive, paylaterTotalThb, subPriceThb, subTotalThb, trialLabel } from "../../lib/derived";
 import { IconAvatar } from "../IconAvatar";
-import { IconChevronDown, IconChevronRight, IconPlus } from "../Icons";
+import { IconCheck, IconChevronDown, IconChevronRight, IconPlus } from "../Icons";
 import { ScrollPage } from "../ScrollPage";
+import { isPaid, monthKey } from "../../lib/paid";
+import { useToday } from "../../hooks/useToday";
 
 interface Props {
   subscriptions: Subscription[];
@@ -13,10 +15,12 @@ interface Props {
   budgetThb: number;
   fxRate: number;
   onOpenSettings: () => void;
+  onSetPaid: (id: string, paidMonth: string | null) => void;
 }
 
-export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onOpenSettings }: Props) {
+export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onOpenSettings, onSetPaid }: Props) {
   const [plOpen, setPlOpen] = useState(true);
+  const today = useToday();
   const subTotal = subTotalThb(subscriptions, fxRate);
   const plTotal = paylaterTotalThb(paylater);
   const total = show.paylater ? subTotal + plTotal : subTotal;
@@ -24,8 +28,10 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
   const over = budgetThb > 0 && total > budgetThb;
 
   const sorted = subscriptions
-    .map((s) => ({ s, left: daysUntilBillDay(s.billDay) }))
+    .map((s) => ({ s, left: daysUntilBillDay(s.billDay, today), paid: isPaid(s, today) }))
     .sort((a, b) => a.left - b.left);
+  // The row that stays visible when the widget is tiny: the first one still to pay.
+  const nextIndex = Math.max(0, sorted.findIndex((x) => !x.paid));
 
   return (
     <ScrollPage label="รายการ">
@@ -56,21 +62,39 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
         </div>
       ) : (
         <div className="list">
-          {sorted.map(({ s, left }, i) => {
+          {sorted.map(({ s, left, paid }, i) => {
             const trial = isTrialActive(s.trialEndDate);
-            const date = billDateLabel(s.billDay);
+            const date = billDateLabel(s.billDay, today);
             const billText = left <= 0 ? `${date} · วันนี้` : left <= 7 ? `${date} · อีก ${left} วัน` : date;
+            const next = i === nextIndex;
             return (
-              <div className="it" key={s.id}>
-                <IconAvatar domain={s.iconDomain} color={s.color} letter={s.letter} />
+              <div className={`it${paid ? " paid" : ""}${next ? " next" : ""}`} key={s.id}>
+                <button
+                  className="paybtn"
+                  aria-pressed={paid}
+                  aria-label={`จ่ายแล้ว: ${s.name}`}
+                  title={paid ? "กดเพื่อยกเลิก" : "กดเมื่อจ่ายแล้ว"}
+                  onClick={() => onSetPaid(s.id, paid ? null : monthKey())}
+                >
+                  <IconAvatar domain={s.iconDomain} color={s.color} letter={s.letter} />
+                  <span className="paycheck">
+                    <IconCheck size={18} />
+                  </span>
+                </button>
                 <div className="n">
                   <b>
                     {s.name}
                     {trial && <span className="tag">ทดลองฟรี</span>}
                   </b>
-                  <span className={i === 0 ? "soon" : undefined}>
-                    {trial && s.trialEndDate ? trialLabel(s.trialEndDate) : billText}
-                  </span>
+                  {paid ? (
+                    <span>
+                      <em className="paidtag">จ่ายแล้ว</em> {date}
+                    </span>
+                  ) : (
+                    <span className={next ? "soon" : undefined}>
+                      {trial && s.trialEndDate ? trialLabel(s.trialEndDate) : billText}
+                    </span>
+                  )}
                 </div>
                 <div className="p">
                   ฿{thb(subPriceThb(s, fxRate))}

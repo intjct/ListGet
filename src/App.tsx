@@ -57,6 +57,7 @@ function MainWindow() {
         onToggleLock={() => state.updateSettings({ locked: !locked })}
         onAddStock={state.addStock}
         onRemoveStock={state.removeStock}
+        onSetPaid={(id, paidMonth) => state.updateSubscription(id, { paidMonth })}
       />
     </div>
   );

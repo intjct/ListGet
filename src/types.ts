@@ -13,6 +13,8 @@ export interface Subscription {
   billDay: number;
   trialEndDate?: string | null;
   iconDomain?: string | null;
+  /** Calendar month ("2026-12") the user ticked this bill as paid. */
+  paidMonth?: string | null;
 }
 
 export interface PayLaterItem {

@@ -6,6 +6,7 @@ import { ChartsPage } from "./pages/ChartsPage";
 import { StocksPage } from "./pages/StocksPage";
 import { isTauri } from "../data/persist";
 import { IconMinus, IconPin, IconSettings } from "./Icons";
+import { useDragPaging } from "../hooks/useDragPaging";
 
 interface Props {
   data: AppData;
@@ -16,6 +17,7 @@ interface Props {
   onToggleLock: () => void;
   onAddStock: (symbol: string) => void;
   onRemoveStock: (symbol: string) => void;
+  onSetPaid: (id: string, paidMonth: string | null) => void;
 }
 
 async function hideWindow() {
@@ -29,7 +31,7 @@ async function startResize() {
   await getCurrentWindow().startResizeDragging("SouthEast");
 }
 
-export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock }: Props) {
+export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock, onSetPaid }: Props) {
   const [page, setPage] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollTimeout = useRef<number | undefined>(undefined);
@@ -46,6 +48,7 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
             budgetThb={data.settings.budgetThb}
             fxRate={fxRate}
             onOpenSettings={onOpenSettings}
+            onSetPaid={onSetPaid}
           />
         ),
       },
@@ -70,7 +73,7 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
       });
     }
     return list;
-  }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings]);
+  }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings, onSetPaid]);
 
   const activePage = Math.min(page, pages.length - 1);
   const locked = data.settings.locked;
@@ -82,6 +85,8 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
     el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
     setPage(i);
   }
+
+  const dragPaging = useDragPaging(trackRef, pages.length, scrollToPage);
 
   function onScroll() {
     const el = trackRef.current;
@@ -143,7 +148,7 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
           </button>
         </div>
       </div>
-      <div className="track" ref={trackRef} onScroll={onScroll}>
+      <div className="track" ref={trackRef} onScroll={onScroll} {...dragPaging}>
         {pages.map((p) => (
           <div key={p.label} style={{ display: "contents" }}>
             {p.node}
