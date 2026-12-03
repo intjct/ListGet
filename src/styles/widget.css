@@ -449,6 +449,40 @@ body {
   font-size: 12px;
   color: var(--t-mut);
 }
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.chart.mini,
+.sbar {
+  display: none;
+}
+.donutc .big {
+  font-size: 24px;
+}
+.donutc small {
+  max-width: 55%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sbar {
+  gap: 2px;
+  height: 12px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.sbar i {
+  flex-basis: 0;
+  min-width: 2px;
+}
+.leg span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .donutbox {
   display: flex;
   justify-content: center;
@@ -1097,6 +1131,94 @@ input.switch:checked::after {
 @container (max-width: 320px) {
   .rel {
     display: none;
+  }
+}
+
+/* Short widget: donut beside a four-row legend. */
+@container (max-height: 380px) {
+  .chart.full {
+    display: none;
+  }
+  .chart.mini {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .chart.mini .donutbox {
+    flex: none;
+    padding: 0;
+    --size: clamp(92px, calc(100cqh - 56px), 150px);
+    width: var(--size);
+    height: var(--size);
+  }
+  .chart.mini .donutbox svg {
+    width: 100%;
+    height: 100%;
+  }
+  .chart.mini .donutc .big {
+    font-size: 17px;
+  }
+  .chart.mini .donutc small {
+    font-size: 11px;
+  }
+  .chart.mini .leg {
+    flex: 1;
+    min-width: 0;
+    gap: var(--s2);
+  }
+}
+/* Short and narrow: no room for a donut, so show one stacked bar. */
+@container (max-height: 380px) and (max-width: 339px) {
+  .chart.mini {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .chart.mini .donutbox {
+    width: auto;
+    height: auto;
+  }
+  .chart.mini .donutbox svg {
+    display: none;
+  }
+  .chart.mini .donutc {
+    position: static;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+  }
+  .chart.mini .donutc small {
+    max-width: 60%;
+  }
+  .chart.mini .sbar {
+    display: flex;
+    flex: none;
+  }
+  .chart.mini .leg {
+    gap: 3px;
+  }
+}
+/* Donut layout in a medium width: drop the percent so names fit. */
+@container (max-height: 380px) and (min-width: 340px) and (max-width: 419px) {
+  .chart.mini .leg em {
+    display: none;
+  }
+}
+/* Very short and narrow: tighten so all four rows fit. */
+@container (max-height: 190px) and (max-width: 339px) {
+  .chart.mini {
+    gap: 3px;
+  }
+  .chart.mini .sbar {
+    height: 8px;
+  }
+  .chart.mini .leg {
+    gap: 0;
+  }
+  .chart.mini .leg div {
+    line-height: 1.3;
   }
 }
 

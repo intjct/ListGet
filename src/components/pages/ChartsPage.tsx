@@ -1,8 +1,13 @@
 import type { PayLaterItem, SectionVisibility, Subscription } from "../../types";
 import { Donut, type DonutPart } from "../Donut";
 import { daysInMonth, firstWeekdayOfMonth, monthLabel } from "../../lib/format";
-import { dueThisMonth, subPriceThb } from "../../lib/derived";
+import { dueThisMonth, paylaterTotalThb, subPriceThb } from "../../lib/derived";
 import { ScrollPage } from "../ScrollPage";
+
+// Chart colours are picked by rank, not from brand colours, so that neighbouring
+// slices stay easy to tell apart. Orange is reserved for PayLater.
+const SLICE_COLORS = ["#5b5bd6", "#e5484d", "#12a594", "#d6409f", "#2d9cdb", "#f5b301", "#8e4ec6", "#46a758", "#a18072"];
+const PAYLATER_COLOR = "#e8762b";
 
 interface Props {
   subscriptions: Subscription[];
@@ -15,9 +20,12 @@ export function ChartsPage({ subscriptions, paylater, show, fxRate }: Props) {
   const today = new Date();
   const due = subscriptions.filter((s) => dueThisMonth(s, today));
   const parts: DonutPart[] = [
-    ...due.map((s) => ({ name: s.name, value: subPriceThb(s, fxRate), color: s.color })),
+    ...due
+      .map((s) => ({ key: s.id, name: s.name, value: subPriceThb(s, fxRate) }))
+      .sort((a, b) => b.value - a.value)
+      .map((p, i) => ({ ...p, color: SLICE_COLORS[i % SLICE_COLORS.length] })),
     ...(show.paylater && paylater.length > 0
-      ? [{ name: "ผ่อน PayLater", value: paylater.reduce((a, p) => a + p.installmentAmount, 0), color: "#e8762b" }]
+      ? [{ key: "paylater", name: "ผ่อน PayLater", value: paylaterTotalThb(paylater), color: PAYLATER_COLOR }]
       : []),
   ];
 
