@@ -4,7 +4,8 @@ import { ACCENTS } from "../types";
 import { isTauri } from "../data/persist";
 import { useResolvedTheme } from "../hooks/useResolvedTheme";
 import { ExpensesPage, type ExpenseActions } from "./settings/ExpensesPage";
-import { IconDatabase, IconLayout, IconList, IconPalette, IconWallet } from "./Icons";
+import { UpdatePage } from "./settings/UpdatePage";
+import { IconDatabase, IconDownload, IconLayout, IconList, IconPalette, IconWallet } from "./Icons";
 
 interface Props extends ExpenseActions {
   data: AppData;
@@ -19,6 +20,7 @@ const PAGES = [
   { id: "look", label: "หน้าตาวิดเจ็ต", Icon: IconPalette },
   { id: "sections", label: "หน้าที่แสดง", Icon: IconLayout },
   { id: "data", label: "สำรองข้อมูล", Icon: IconDatabase },
+  { id: "update", label: "อัปเดตโปรแกรม", Icon: IconDownload },
 ] as const;
 
 type PageId = (typeof PAGES)[number]["id"];
@@ -46,6 +48,7 @@ export function SettingsPanel(props: Props) {
         {page === "look" && <LookPage settings={data.settings} update={updateSettings} />}
         {page === "sections" && <SectionsPage settings={data.settings} update={updateSettings} />}
         {page === "data" && <DataPage onExport={props.onExport} onImport={props.onImport} />}
+        {page === "update" && <UpdatePage />}
       </main>
     </div>
   );

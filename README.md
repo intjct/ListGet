@@ -17,10 +17,15 @@
 
 ## ดาวน์โหลด
 
-ตัว .exe/.msi ถูกสร้างอัตโนมัติทุกครั้งที่มีการ push ขึ้น `main` โดย GitHub Actions
-ไปที่แท็บ **Actions** ของ repo นี้ → เลือก workflow run ล่าสุดที่ผ่าน → ดาวน์โหลดไฟล์จากส่วน **Artifacts** (`listget-windows`)
+ดาวน์โหลดไฟล์ติดตั้ง (`ListGet_x.y.z_x64-setup.exe`) จากหน้า [Releases](https://github.com/intjct/ListGet/releases/latest)
+หลังติดตั้งแล้ว อัปเดตได้ในโปรแกรมที่ ตั้งค่า → อัปเดตโปรแกรม
 
-หรือถ้า push แท็กแบบ `v1.0.0` จะมีการสร้าง GitHub Release พร้อมไฟล์ติดตั้งให้อัตโนมัติ
+### ปล่อยเวอร์ชันใหม่
+
+1. แก้เลขเวอร์ชันใน `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` และ `package.json`
+2. push แท็กที่ตรงกับเวอร์ชัน เช่น `v0.2.0` แล้ว GitHub Actions จะสร้าง Release พร้อม `latest.json` ให้
+
+การ build ต้องมี secret `TAURI_SIGNING_PRIVATE_KEY` สำหรับเซ็นไฟล์อัปเดต
 
 ## พัฒนาโปรเจกต์ (dev)
 

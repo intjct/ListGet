@@ -18,6 +18,8 @@
     "store:default",
     "notification:default",
     "dialog:default",
+    "updater:default",
+    "process:allow-restart",
     {
       "identifier": "fs:allow-read-text-file",
       "allow": [{ "path": "**" }]

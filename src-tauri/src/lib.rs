@@ -96,6 +96,12 @@ fn set_desktop_mode(window: tauri::WebviewWindow, enabled: bool) -> Result<(), S
     Ok(())
 }
 
+// The update installer ends the process without the normal exit event.
+#[tauri::command]
+fn save_window_state(app: AppHandle) -> Result<(), String> {
+    app.save_window_state(WINDOW_STATE_FLAGS).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -105,6 +111,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(WINDOW_STATE_FLAGS)
@@ -154,7 +162,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![open_settings, set_desktop_mode])
+        .invoke_handler(tauri::generate_handler![open_settings, set_desktop_mode, save_window_state])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

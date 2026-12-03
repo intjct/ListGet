@@ -32,14 +32,17 @@ jobs:
 
       - name: Build Tauri app (Windows installers)
         run: npm run tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Upload Windows bundles
         uses: actions/upload-artifact@v4
         with:
           name: listget-windows
           path: |
-            src-tauri/target/release/bundle/msi/*.msi
             src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/nsis/*.exe.sig
           if-no-files-found: error
 
   release:
@@ -55,8 +58,21 @@ jobs:
           name: listget-windows
           path: dist-bundles
 
+      # The app reads this file from the latest release to find updates.
+      - name: Write update manifest
+        run: |
+          exe=$(basename dist-bundles/*-setup.exe)
+          jq -n \
+            --arg version "${GITHUB_REF_NAME#v}" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg signature "$(cat "dist-bundles/$exe.sig")" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$exe" \
+            '{version: $version, pub_date: $date, platforms: {"windows-x86_64": {signature: $signature, url: $url}}}' \
+            > dist-bundles/latest.json
+          cat dist-bundles/latest.json
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist-bundles/**/*
+          files: dist-bundles/*
           generate_release_notes: true
