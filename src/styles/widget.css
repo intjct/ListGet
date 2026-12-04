@@ -244,11 +244,6 @@ body {
   border-radius: 99px;
   background: var(--acc);
 }
-.plsum {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-}
 .bud .row {
   justify-content: flex-end;
 }
@@ -396,7 +391,8 @@ body {
 .it.paid .p {
   opacity: 0.6;
 }
-.it .n .paidtag {
+.it .n .paidtag,
+.pl .paidtag {
   font-style: normal;
   font-weight: 600;
   padding: 0 7px;
@@ -411,18 +407,98 @@ body {
   padding: 10px 12px;
   border: 1px dashed color-mix(in srgb, var(--pl) 45%, transparent);
 }
-.plbox .sec-h {
-  color: var(--pl);
-  cursor: pointer;
-  background: none;
+.plh {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-bottom: var(--s2);
+}
+.plh-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0;
   border: 0;
-  width: 100%;
-  padding: 0 0 var(--s2);
+  background: none;
+  color: var(--t-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.plh-t img {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex: none;
+}
+.plh-t > span {
+  min-width: 0;
+}
+.plh-t b {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: 13px;
+}
+.plh-t small {
+  display: block;
+  font-size: 12px;
+  color: var(--t-mut);
+}
+.plall {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--pl) 55%, transparent);
+  border-radius: 8px;
+  background: none;
+  color: var(--t-fg);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  cursor: pointer;
+}
+.plall:hover {
+  background: color-mix(in srgb, var(--pl) 18%, transparent);
+}
+.plck {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--t-mut);
+  border-radius: 50%;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+}
+.plck:hover:not(:disabled) {
+  color: var(--green);
+  border-color: var(--green);
+}
+.plck[aria-pressed="true"],
+.plck[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--t-bg);
+}
+.plck:disabled {
+  cursor: default;
+}
+.plmain {
+  flex: 1;
+  min-width: 0;
+}
+.pl.paid .plmain,
+.pl.done .plmain {
+  opacity: 0.65;
 }
 .pl {
+  display: flex;
+  gap: var(--s2);
   padding: 8px 0;
   border-top: 1px solid color-mix(in srgb, var(--pl) 22%, transparent);
 }
@@ -1127,9 +1203,38 @@ input.switch:checked::after {
   .it .p {
     font-size: 12.5px;
   }
+  .plbox {
+    padding: 6px 8px;
+  }
+  .plh {
+    padding-bottom: var(--s1);
+  }
+  .plh-t img {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+  .pl {
+    padding: 4px 0;
+  }
+  .plck {
+    width: 18px;
+    height: 18px;
+  }
+  .plck svg {
+    width: 12px;
+    height: 12px;
+  }
 }
 @container (max-width: 320px) {
   .rel {
+    display: none;
+  }
+}
+
+@container (max-width: 280px) {
+  .plcount,
+  .plend {
     display: none;
   }
 }

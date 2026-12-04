@@ -71,6 +71,7 @@ function MainWindow() {
         onRemoveStock={state.removeStock}
         onSetPaid={(id, paidMonth) => state.updateSubscription(id, { paidMonth })}
         onReorder={state.reorderSubscriptions}
+        onUpdatePaylater={state.updatePaylater}
       />
     </div>
   );

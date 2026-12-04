@@ -32,6 +32,8 @@ export interface PayLaterItem {
   currentInstallment: number;
   billDay: number;
   endLabel: string;
+  /** Month ("2026-12") this month's installment was ticked as paid. */
+  paidMonth?: string | null;
 }
 
 export interface StockTicker {

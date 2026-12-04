@@ -246,7 +246,7 @@ function LookPage({ settings: s, update }: PageProps) {
 function SectionsPage({ settings: s, update }: PageProps) {
   const items = [
     ["budget", "แถบงบรายเดือน"],
-    ["paylater", "ผ่อน Shopee PayLater"],
+    ["paylater", "ผ่อน SPayLater"],
     ["pie", "หน้ากราฟวงกลม"],
     ["calendar", "ปฏิทินวันจ่าย (ในหน้ากราฟ)"],
     ["stocks", "หน้าหุ้น"],

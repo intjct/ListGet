@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import type { AppData } from "../types";
+import type { AppData, PayLaterItem } from "../types";
 import type { StockQuote } from "../lib/stocks";
 import { ListPage } from "./pages/ListPage";
 import { ChartsPage } from "./pages/ChartsPage";
@@ -19,6 +19,7 @@ interface Props {
   onRemoveStock: (symbol: string) => void;
   onSetPaid: (id: string, paidMonth: string | null) => void;
   onReorder: (ids: string[]) => void;
+  onUpdatePaylater: (id: string, patch: Partial<PayLaterItem>) => void;
 }
 
 async function hideWindow() {
@@ -32,7 +33,7 @@ async function startResize() {
   await getCurrentWindow().startResizeDragging("SouthEast");
 }
 
-export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock, onSetPaid, onReorder }: Props) {
+export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLock, onAddStock, onRemoveStock, onSetPaid, onReorder, onUpdatePaylater }: Props) {
   const [page, setPage] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollTimeout = useRef<number | undefined>(undefined);
@@ -52,6 +53,7 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
             onSetPaid={onSetPaid}
             sortMode={data.settings.sortMode}
             onReorder={onReorder}
+            onUpdatePaylater={onUpdatePaylater}
           />
         ),
       },
@@ -76,7 +78,7 @@ export function Widget({ data, theme, fxRate, quotes, onOpenSettings, onToggleLo
       });
     }
     return list;
-  }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings, onSetPaid, onReorder]);
+  }, [data, fxRate, quotes, onAddStock, onRemoveStock, onOpenSettings, onSetPaid, onReorder, onUpdatePaylater]);
 
   const activePage = Math.min(page, pages.length - 1);
   const locked = data.settings.locked;

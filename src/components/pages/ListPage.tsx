@@ -1,9 +1,9 @@
-import { useState } from "react";
 import type { PayLaterItem, SectionVisibility, SortMode, Subscription } from "../../types";
 import { thb, daysUntilBill, billDateLabel } from "../../lib/format";
 import { isTrialActive, paylaterTotalThb, subPriceThb, subTotalThb, trialLabel } from "../../lib/derived";
 import { IconAvatar } from "../IconAvatar";
-import { IconCheck, IconChevronDown, IconChevronRight, IconPlus } from "../Icons";
+import { IconCheck, IconPlus } from "../Icons";
+import { PayLaterBox } from "../PayLaterBox";
 import { ScrollPage } from "../ScrollPage";
 import { isPaid, monthKey } from "../../lib/paid";
 import { useToday } from "../../hooks/useToday";
@@ -19,13 +19,13 @@ interface Props {
   onSetPaid: (id: string, paidMonth: string | null) => void;
   sortMode: SortMode;
   onReorder: (ids: string[]) => void;
+  onUpdatePaylater: (id: string, patch: Partial<PayLaterItem>) => void;
 }
 
-export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onOpenSettings, onSetPaid, sortMode, onReorder }: Props) {
-  const [plOpen, setPlOpen] = useState(true);
+export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onOpenSettings, onSetPaid, sortMode, onReorder, onUpdatePaylater }: Props) {
   const today = useToday();
   const subTotal = subTotalThb(subscriptions, fxRate, today);
-  const plTotal = paylaterTotalThb(paylater);
+  const plTotal = paylaterTotalThb(paylater, today);
   const total = show.paylater ? subTotal + plTotal : subTotal;
   const pct = Math.min(100, budgetThb > 0 ? (total / budgetThb) * 100 : 0);
   const over = budgetThb > 0 && total > budgetThb;
@@ -122,38 +122,7 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
         </div>
       )}
 
-      {show.paylater && (
-        <div className="plbox">
-          <button className="sec-h" onClick={() => setPlOpen((o) => !o)} aria-expanded={plOpen}>
-            <span>ผ่อน Shopee PayLater</span>
-            <span className="plsum">
-              ฿{thb(plTotal)}/เดือน {plOpen ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
-            </span>
-          </button>
-          {plOpen &&
-            (paylater.length === 0 ? (
-              <div className="empty">ยังไม่มีรายการผ่อน</div>
-            ) : (
-              paylater.map((p) => (
-                <div className="pl" key={p.id}>
-                  <div className="top">
-                    <span>{p.name}</span>
-                    <span>฿{thb(p.installmentAmount)}</span>
-                  </div>
-                  <div className="bar">
-                    <i style={{ width: `${(p.currentInstallment / p.totalInstallments) * 100}%` }} />
-                  </div>
-                  <div className="meta">
-                    <span>
-                      งวด {p.currentInstallment}/{p.totalInstallments} · ตัดวันที่ {p.billDay}
-                    </span>
-                    <span>จบ {p.endLabel}</span>
-                  </div>
-                </div>
-              ))
-            ))}
-        </div>
-      )}
+      {show.paylater && <PayLaterBox items={paylater} onUpdate={onUpdatePaylater} />}
     </ScrollPage>
   );
 }

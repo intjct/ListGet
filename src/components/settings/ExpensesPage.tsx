@@ -99,7 +99,7 @@ export function ExpensesPage({ data, updateSettings, ...actions }: PageProps) {
         ))}
       </ListSection>
 
-      <ListSection title="ผ่อน Shopee PayLater" onAdd={() => setEditing({ kind: "paylater", id: null })}>
+      <ListSection title="ผ่อน SPayLater" onAdd={() => setEditing({ kind: "paylater", id: null })}>
         {byNextBill(data.paylater).map((p) => (
           <button className="srow" key={p.id} onClick={() => setEditing({ kind: "paylater", id: p.id })}>
             <span className="srow-n">

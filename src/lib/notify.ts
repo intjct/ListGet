@@ -1,6 +1,6 @@
 import { isTauri } from "../data/persist";
 import { daysUntilBill, daysUntilBillDay, nextBillDate } from "./format";
-import { isPaid } from "./paid";
+import { isPaid, isPlDone, isPlPaid } from "./paid";
 import type { PayLaterItem, Subscription } from "../types";
 
 export async function ensureNotificationPermission(): Promise<boolean> {
@@ -53,7 +53,7 @@ export function collectDueReminders(
 
   for (const p of paylater) {
     const daysLeft = daysUntilBillDay(p.billDay, today);
-    if (daysLeft <= reminderDaysBefore) {
+    if (daysLeft <= reminderDaysBefore && !isPlDone(p) && !isPlPaid(p, nextBillDate(p, today))) {
       bills.push({
         key: `pl-${p.id}`,
         name: p.name,
