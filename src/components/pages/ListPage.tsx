@@ -5,7 +5,8 @@ import { IconAvatar } from "../IconAvatar";
 import { IconCheck, IconPlus } from "../Icons";
 import { PayLaterBox } from "../PayLaterBox";
 import { ScrollPage } from "../ScrollPage";
-import { isPaid, monthKey } from "../../lib/paid";
+import { isPaid, isPlPaid, monthKey } from "../../lib/paid";
+import { MonthSummary } from "../MonthSummary";
 import { useToday } from "../../hooks/useToday";
 import { useDragReorder } from "../../hooks/useDragReorder";
 
@@ -27,8 +28,12 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
   const subTotal = subTotalThb(subscriptions, fxRate, today);
   const plTotal = paylaterTotalThb(paylater, today);
   const total = show.paylater ? subTotal + plTotal : subTotal;
-  const pct = Math.min(100, budgetThb > 0 ? (total / budgetThb) * 100 : 0);
-  const over = budgetThb > 0 && total > budgetThb;
+  const paidSubs = subTotalThb(
+    subscriptions.filter((s) => isPaid(s, today)),
+    fxRate,
+    today
+  );
+  const paidPl = show.paylater ? paylaterTotalThb(paylater.filter((p) => isPlPaid(p, today)), today) : 0;
 
   const rows = subscriptions.map((s) => ({ s, left: daysUntilBill(s, today), paid: isPaid(s, today) }));
   if (sortMode === "date") rows.sort((a, b) => a.left - b.left);
@@ -42,23 +47,7 @@ export function ListPage({ subscriptions, paylater, show, budgetThb, fxRate, onO
 
   return (
     <ScrollPage label="รายการ">
-      <div className="sum">
-        <small>ต้องจ่ายเดือนนี้</small>
-        <div className="big">฿{thb(total)}</div>
-      </div>
-
-      {show.budget && (
-        <div className="bud">
-          <div className="bar">
-            <i style={{ width: `${pct}%`, background: over ? "var(--red)" : undefined }} />
-          </div>
-          <div className={`row${over ? " dn" : ""}`}>
-            {over
-              ? `เกินงบ ฿${thb(total - budgetThb)} (งบ ฿${thb(budgetThb)})`
-              : `เหลือ ฿${thb(budgetThb - total)} จาก ฿${thb(budgetThb)}`}
-          </div>
-        </div>
-      )}
+      <MonthSummary total={total} paid={paidSubs + paidPl} budgetThb={show.budget ? budgetThb : 0} />
 
       {sorted.length === 0 ? (
         <div className="empty">

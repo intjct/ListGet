@@ -119,7 +119,7 @@ function BudgetPage({ settings: s, update }: PageProps) {
   return (
     <>
       <Group title="งบรายเดือน">
-        <Row label="งบประมาณ (บาท)" hint="ใช้คำนวณแถบงบในวิดเจ็ต">
+        <Row label="งบประมาณ (บาท)" hint="ใช้คำนวณงบเหลือในวิดเจ็ต">
           <input
             className="sinput"
             type="number"
@@ -245,7 +245,7 @@ function LookPage({ settings: s, update }: PageProps) {
 
 function SectionsPage({ settings: s, update }: PageProps) {
   const items = [
-    ["budget", "แถบงบรายเดือน"],
+    ["budget", "งบเหลือรายเดือน"],
     ["paylater", "ผ่อน SPayLater"],
     ["pie", "หน้ากราฟวงกลม"],
     ["calendar", "ปฏิทินวันจ่าย (ในหน้ากราฟ)"],
