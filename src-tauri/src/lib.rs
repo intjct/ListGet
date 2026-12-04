@@ -1,3 +1,4 @@
+use tauri_plugin_autostart::ManagerExt as _;
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use tauri::{
@@ -105,6 +106,10 @@ fn save_window_state(app: AppHandle) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
@@ -120,6 +125,9 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            // Launch at Windows sign-in (registers the Run key; re-applied on every start).
+            let _ = app.autolaunch().enable();
+
             let toggle_i = MenuItem::with_id(app, "toggle", "แสดง/ซ่อนวิดเจ็ต", true, None::<&str>)?;
             let settings_i = MenuItem::with_id(app, "settings", "ตั้งค่า…", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
